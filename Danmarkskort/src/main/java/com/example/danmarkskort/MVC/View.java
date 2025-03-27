@@ -187,8 +187,5 @@ public class View {
     //GETTERS AND SETTERS
     Stage getStage() { return stage; }
 
-    public Parser getParser() {
-        return parser;
-    }
 
 }

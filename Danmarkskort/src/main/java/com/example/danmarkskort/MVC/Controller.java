@@ -228,12 +228,4 @@ public class Controller implements Initializable {
     }
 
 
-    public TrieST<String> getTrieCity() {
-        return trieCity;
-    }
-
-    public TrieST<String> getTrieStreet() {
-        return trieStreet;
-    }
-
 }

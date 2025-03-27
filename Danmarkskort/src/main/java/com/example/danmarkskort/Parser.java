@@ -20,8 +20,8 @@ public class Parser implements Serializable {
     private File file; //The file that's loaded in
     private double[] bounds; //OSM-filens bounds, dvs. de længst væk koordinater hvor noget tegnes
     private Set<Road> significantHighways;
-    TrieST<String> trieCity;
-    TrieST<String> trieStreet;
+    private Set<Node> addressNodes;
+
     //endregion
 
     /**
@@ -35,8 +35,9 @@ public class Parser implements Serializable {
         id2Polygon = new HashMap<>(489884);
         bounds = new double[4];
         significantHighways = new HashSet<>();
-        trieCity = new TrieST<>(true);
-        trieStreet = new TrieST<>(false);
+        addressNodes = new HashSet<>();
+
+        ;
 
         String filename = getFileName();
         //Switch case with what filetype the file is and call the appropriate method:
@@ -323,10 +324,8 @@ public class Parser implements Serializable {
         if (city == null && houseNumber == null && postcode == 0 && street == null) {
             id2Node.put(id, new Node(lat, lon)); //Instantierer new node (node containing no child-elements)
         } else {
-
             Node newNode = new Node(lat, lon, city, houseNumber, postcode, street);
-
-
+            addressNodes.add(newNode);
             id2Node.put(id, newNode);
         }
     }
@@ -338,10 +337,14 @@ public class Parser implements Serializable {
     public Map<Long, Road> getRoads() { return id2Road; }
     public Map<Long, Polygon> getPolygons() { return id2Polygon; }
     public double[] getBounds() { return bounds; }
+    public Set<Node> getAddressNodes() {
+        return addressNodes;
+    }
 
     /**
      * @return the set of significant highways, which will be the only roads drawn when the map is zoomed out a certain amount
      */
     public Set<Road> getSignificantHighways() { return significantHighways; } //
+
 
 }

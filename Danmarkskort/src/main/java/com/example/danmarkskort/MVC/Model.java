@@ -1,5 +1,7 @@
 package com.example.danmarkskort.MVC;
 
+import com.example.danmarkskort.AddressSearch.Street;
+import com.example.danmarkskort.AddressSearch.TrieST;
 import com.example.danmarkskort.Exceptions.ParserSavingException;
 import com.example.danmarkskort.MapObjects.Node;
 import com.example.danmarkskort.Parser;
@@ -18,6 +20,8 @@ public class Model {
     GraphicsContext graphicsContext;
     Canvas canvas;
     File outputFile; //The output .obj file
+    TrieST<String> trieCity; //part of test
+    TrieST<String> trieStreet;
     //endregion
 
     /**
@@ -53,7 +57,7 @@ public class Model {
         }
         assert parser != null;
 
-
+        saveAddressesInTries();
     }
 
     /**
@@ -81,22 +85,30 @@ public class Model {
     }
 
     //region getters and setters
+    private void saveAddressesInTries() {
 
-    /**
-     * Gives all nodes that contains an address
-     * @param allNodes all nodes parsed in the parser
-     * @return all nodes with a street address (f.ex: "Decembervej")
-     */
-    public Set<Node> getAllNodesWithStreetAddresses(Collection<Node> allNodes) {
-        Set<Node> nodesWithStreetAddresses = new HashSet<>();
-        for (Node node : allNodes) {
-            try {
-                assert node.getAddress()[3] != null;
-                nodesWithStreetAddresses.add(node);
-            } catch (NullPointerException _) {} //Doesn't have a street address
+        trieCity = new TrieST<>(true);
+        trieStreet = new TrieST<>(false);
+
+        Set<Node> addressNodes = parser.getAddressNodes();
+        Set<Street> streets = new HashSet<>();
+        for (Node node : addressNodes) {
+            String[] address = node.getAddress(); // city, houseNumber, postcode, street
+
+           trieCity.put(address[0], node);
+
+            /* VEJ DELEN (DETTE ER NOGET SKRALD) +
+            if (streets.contains(address[0])) {
+
+            } else {
+                streets.add();
+                Street street = new Street(address[0], address[1]);
+            }
+            */
         }
-        return nodesWithStreetAddresses;
+
     }
+
     public Parser getParser() {
         return parser;
     }
