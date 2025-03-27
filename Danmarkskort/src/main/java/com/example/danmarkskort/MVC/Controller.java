@@ -1,5 +1,6 @@
 package com.example.danmarkskort.MVC;
 
+import com.itextpdf.text.pdf.AcroFields;
 import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
 import com.example.danmarkskort.AddressSearch.TrieST;
@@ -37,7 +38,6 @@ public class Controller implements Initializable {
     @FXML Label valgtFil;
     @FXML Canvas canvas;
     @FXML TextField searchBar;
-    @FXML ListView<String> viewList;
     double lastX, lastY;
     boolean panRequest, zoomRequest;
     MouseEvent mouseEvent;
@@ -226,5 +226,14 @@ public class Controller implements Initializable {
     Canvas getCanvas() {
         return canvas;
     }
-    //endregion
+
+
+    public TrieST<String> getTrieCity() {
+        return trieCity;
+    }
+
+    public TrieST<String> getTrieStreet() {
+        return trieStreet;
+    }
+
 }

@@ -1,5 +1,6 @@
 package com.example.danmarkskort;
 
+import com.example.danmarkskort.AddressSearch.TrieST;
 import com.example.danmarkskort.MapObjects.Node;
 import com.example.danmarkskort.MapObjects.Road;
 import com.example.danmarkskort.MapObjects.Polygon;
@@ -19,6 +20,8 @@ public class Parser implements Serializable {
     private File file; //The file that's loaded in
     private double[] bounds; //OSM-filens bounds, dvs. de længst væk koordinater hvor noget tegnes
     private Set<Road> significantHighways;
+    TrieST<String> trieCity;
+    TrieST<String> trieStreet;
     //endregion
 
     /**
@@ -32,6 +35,8 @@ public class Parser implements Serializable {
         id2Polygon = new HashMap<>(489884);
         bounds = new double[4];
         significantHighways = new HashSet<>();
+        trieCity = new TrieST<>(true);
+        trieStreet = new TrieST<>(false);
 
         String filename = getFileName();
         //Switch case with what filetype the file is and call the appropriate method:
@@ -318,7 +323,11 @@ public class Parser implements Serializable {
         if (city == null && houseNumber == null && postcode == 0 && street == null) {
             id2Node.put(id, new Node(lat, lon)); //Instantierer new node (node containing no child-elements)
         } else {
-            id2Node.put(id, new Node(lat, lon, city, houseNumber, postcode, street));
+
+            Node newNode = new Node(lat, lon, city, houseNumber, postcode, street);
+
+
+            id2Node.put(id, newNode);
         }
     }
 
