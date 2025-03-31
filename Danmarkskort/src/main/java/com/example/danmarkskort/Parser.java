@@ -1,8 +1,8 @@
 package com.example.danmarkskort;
 
 import com.example.danmarkskort.MapObjects.Node;
-import com.example.danmarkskort.MapObjects.Road;
 import com.example.danmarkskort.MapObjects.Polygon;
+import com.example.danmarkskort.MapObjects.Road;
 
 import javax.xml.stream.*;
 import java.io.*;
@@ -13,6 +13,12 @@ import java.util.zip.ZipInputStream;
 public class Parser implements Serializable {
     //region fields
     @Serial private static final long serialVersionUID = 8838055424703291984L;
+    private Map<Long, Node> id2Node; //map for storing a Node and the id used to refer to it
+    private Map<Long, Road> id2Road;
+    private Map<Long, Polygon> id2Polygon;
+    private File file; //The file that's loaded in
+    private double[] bounds; //OSM-filens bounds, dvs. de længst væk koordinater hvor noget tegnes
+    private Set<Road> significantHighways;
    private Map<Long, Node> id2Node; //map for storing a Node and the id used to refer to it
     private Map<Long, Road> id2Road;
     private Map<Long, Polygon> id2Polygon;
@@ -33,6 +39,7 @@ public class Parser implements Serializable {
         id2Polygon = new HashMap<>(489884);
         bounds = new double[4];
         significantHighways = new HashSet<>();
+        significantHighways = new HashSet<>();
         addressNodes = new HashSet<>();
 
         String filename = getFileName();
@@ -41,6 +48,9 @@ public class Parser implements Serializable {
             parseZIP(filename);
         } else if (filename.endsWith(".osm")) {
             parseOSM(file);
+            if (isBoundsIncomplete()) {
+                setStandardBounds();
+            }
         }
     }
 
@@ -98,8 +108,9 @@ public class Parser implements Serializable {
 
                 //End of OSM
                 if (tagName.equals("relation")) return;
-                if (tagName.equals("bounds")) parseBounds(input);
-                if (tagName.equals("node")) {
+                if (tagName.equals("bounds")) {
+                    parseBounds(input);
+                } else if (tagName.equals("node")) {
                     try {
                         parseNode(input);
                     } catch (Exception e) {
@@ -113,7 +124,6 @@ public class Parser implements Serializable {
                     }
                 }
             }
-            //System.out.println("Node count: " + id2Node.size() + " | Way count: " + (id2Road.size() + id2Polygon.size()));
         }
     }
 
@@ -250,6 +260,16 @@ public class Parser implements Serializable {
 
                 if (key.equals("natural")){
                     if (value.equals("coastline")) roadType = value;
+                } else if (key.equals("railway")) {
+                    if (value.equals("subway")) roadType = value;
+                }
+                //Value
+                if (value.equals("subway")) roadType = value;
+
+                if (key.equals("natural")){
+                    if (value.equals("coastline")) roadType = value;
+                } else if (key.equals("route")) {
+                    roadType = key;
                 }
             }
             nextInput = input.next(); //Moves on to the next "tag" element
@@ -262,13 +282,37 @@ public class Parser implements Serializable {
             if(significantHighway) {
              significantHighways.add(road);
             }
+            if (significantHighway) {
+             significantHighways.add(road);
+            }
         } else {
             road = new Road(nodes, foot, bicycle, roadType);
             if(significantHighway) {
                 significantHighways.add(road);
             }
+            if (significantHighway) {
+                significantHighways.add(road);
+            }
         }
         return road;
+    }
+
+    /**
+     * Checks whether
+     * @return true if bounds is incomplete, else false
+     */
+    private boolean isBoundsIncomplete() {
+        return bounds[0] == 0 || bounds[1] == 0 || bounds[2] == 0 || bounds[3] == 0;
+    }
+
+    /**
+     * Sets the standard bounds to the middle of DK
+     */
+    private void setStandardBounds() {
+        bounds[0] = 55.893642;
+        bounds[1] = 11.809332;
+        bounds[2] = 56.145397;
+        bounds[3] = 12.650371;
     }
 
     /**
@@ -318,7 +362,7 @@ public class Parser implements Serializable {
 
         //Creates a complex 'Node' unless it doesn't have any of the elements of a complex 'Node', then it just makes a simple one (Mayb change later)
         if (city == null && houseNumber == null && postcode == 0 && street == null) {
-            id2Node.put(id, new Node(lat, lon)); //Instantierer new node (node containing no child-elements)
+            id2Node.put(id, new Node(lat, lon)); //Instansierer new node (node containing no child-elements)
         } else {
             Node complexNode = new Node(lat, lon, city, houseNumber, postcode, street);
             addressNodes.add(complexNode);
@@ -326,7 +370,7 @@ public class Parser implements Serializable {
         }
     }
 
-    //GETTERS AND SETTERS
+    //region GETTERS AND SETTERS
     public String getFileName() { return file.getName(); }
     public File getFile() { return file; }
     public Map<Long, Node> getNodes() { return id2Node; }
@@ -341,4 +385,10 @@ public class Parser implements Serializable {
     public Set<Node> getAddressNodes() {
         return addressNodes;
     }
+    /**
+     * @return the set of significant highways, which will be the only roads drawn when the map is zoomed out a certain amount
+     */
+    public Set<Road> getSignificantHighways() { return significantHighways; }
+    //endregion
+
 }
