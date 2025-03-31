@@ -1,6 +1,6 @@
 package com.example.danmarkskort.MVC;
 
-import com.example.danmarkskort.MapObjects.Tile;
+import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
 import com.example.danmarkskort.AddressSearch.TrieST;
 import javafx.beans.value.ChangeListener;
@@ -18,7 +18,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
-import javafx.scene.transform.NonInvertibleTransformException;
+import javafx.scene.layout.AnchorPane;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 
@@ -26,7 +26,6 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 import java.net.URL;
 import java.util.ResourceBundle;
 
@@ -41,8 +40,6 @@ public class Controller implements Initializable {
     @FXML ListView<String> viewList;
     double lastX, lastY;
     boolean panRequest, zoomRequest;
-    MouseEvent event;
-    double[] viewport;
     MouseEvent mouseEvent;
     ScrollEvent scrollEvent;
     TrieST<String> trieCity; //part of test
@@ -61,27 +58,11 @@ public class Controller implements Initializable {
         this.trieStreet = new TrieST<>(false);
         listView = new ListView<>();
 
-        //Det her er cooked -MN
-        try {
-            model = Model.getInstance();
-        } catch (IllegalStateException e) {
-            //Model not loaded yet, so we wait
-        }
-
-        //region AnimationTimer
-        ///TO DO: Fix, this doesnt work og tror det er fordi den lægger i construktøren men idk -MN
         //OBS JEG MISTÆNKER DET HER FOR IKKE AT VIRKE
         AnimationTimer fpsTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
                 if (panRequest) {
-                    try {
-                        view.setVisibleTiles(model.getTilesInView(view.getViewport())); //Absolut cooked at kalde en view metode, ved hjælp af en model metode, ved at give den parametre med getter metoder fra view, men øh. If it works ig -MN
-                    } catch (NonInvertibleTransformException exception) {
-                        System.out.println("Error getting viewport from view!");
-                    }
-                    double dx = event.getX() - lastX;
-                    double dy = event.getY() - lastY;
                     double dx = mouseEvent.getX() - lastX;
                     double dy = mouseEvent.getY() - lastY;
                     view.pan(dx, dy);
@@ -97,16 +78,6 @@ public class Controller implements Initializable {
             }
         };
         fpsTimer.start();
-        //endregion
-    }
-
-    /**
-     * Passes the given file into a Model class that starts parsing it
-     * @param mapFile the file which the map is contained. Given by user when choosing file
-     */
-    private void loadFile(File mapFile) {
-        model = Model.getInstance(mapFile.getPath(), canvas);
-        assert model.getParser() != null;
     }
 
     /** Funktionalitet forbundet med "Upload fil"-knappen på startskærmen. Køres når knappen klikkes */
@@ -132,19 +103,21 @@ public class Controller implements Initializable {
         //Åbner stifinderen og gemmer filen som brugeren vælger
         File selectedFile = fileChooser.showOpenDialog(new Stage());
         if (selectedFile != null) {
-            //Loads View and model
             view = new View(view.getStage(), "mapOverlay.fxml");
             loadFile(selectedFile);
             assert view != null;
 
-            //Starts up the map
             view.drawMap(model.getParser());
-            try {
-                view.setVisibleTiles(model.getTilesInView(view.getViewport())); //Absolut cooked at kalde en view metode, ved hjælp af en model metode, ved at give den parametre med getter metoder fra view, men øh. If it works ig -MN
-            } catch (NonInvertibleTransformException exception) {
-                System.out.println("Error getting viewport from view!");
-            }
         }
+    }
+
+    /**
+     * Passes the given file into a Model class that starts parsing it
+     * @param mapFile the file which the map is contained. Given by user when choosing file
+     */
+    private void loadFile(File mapFile) {
+        model = new Model(mapFile.getPath(), canvas);
+        assert model.getParser() != null;
     }
 
     /** Funktionalitet forbundet med "Kør standard"-knappen på startskærmen. Køres når knappen klikkes */
@@ -214,17 +187,6 @@ public class Controller implements Initializable {
 
 
     /** Metode køres når man zoomer på Canvas'et */
-    @FXML protected void onCanvasScroll(ScrollEvent e) {
-        if (model == null) model = Model.getInstance(); //Det her er even mere cooked
-
-        try {
-            view.setVisibleTiles(model.getTilesInView(view.getViewport())); //Absolut cooked at kalde en view metode, ved hjælp af en model metode, ved at give den parametre med getter metoder fra view, men øh. If it works ig -MN
-        } catch (NonInvertibleTransformException exception) {
-            System.out.println("Error getting viewport from view!");
-        }
-
-        double factor = e.getDeltaY();
-        view.zoom(e.getX(), e.getY(), Math.pow(1.01, factor), true);
     @FXML protected void onCanvasScroll(ScrollEvent event) {
         scrollEvent = event;
         zoomRequest = true;
@@ -237,7 +199,6 @@ public class Controller implements Initializable {
 
     /** Metode køres idet man klikker ned på Canvas'et */
     @FXML protected  void onCanvasPressed(MouseEvent e) {
-        if (model == null) model = Model.getInstance(); //Det her er even mere cooked
         lastX = e.getX();
         lastY = e.getY();
     }
@@ -257,6 +218,7 @@ public class Controller implements Initializable {
     void setView(View view) {
         this.view = view;
     }
+
     /** Returnerer Controllerens canvas-felt, der "populates" direkte idet en scene FXML-loades
      * (Denne metode bruges kun af View-klassen en enkelt gang, så View kan få Canvas'et af Controlleren)
      * @return Controllerens canvas-felt
