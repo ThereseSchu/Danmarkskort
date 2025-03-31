@@ -43,7 +43,7 @@ public class Controller implements Initializable {
     MouseEvent mouseEvent;
     ScrollEvent scrollEvent;
     TrieST<String> trieCity; //part of test
-    TrieST<String> trieStreet;
+    TrieST<String> trieStreet; //part of test
     //endregion
 
     /** View-konstruktøren skaber/kører en instans af

@@ -97,6 +97,7 @@ public class Model {
         }
         return nodesWithStreetAddresses;
     }
+
     public Parser getParser() {
         return parser;
     }
