@@ -1,39 +1,25 @@
-package com.example.danmarkskort.MapObjects;
+package com.example.danmarkskort.MapObjects.SpacePartitioning;
 import java.util.Arrays;
 
     class KDTree {
 
-        // Dimension of the space
+        // Antallet af dimensionen
         private static final int K = 2;
 
-        static class Node {
-            int[] point; // Array to store k dimensional point
-            Node left, right; // Left and right child
+        KDTreeNode root; // Root of the K-D Tree
 
-            public Node(int[] arr)
-            {
-                // Copy the point array
-                this.point = Arrays.copyOf(arr, K);
-                // Initialize children
-                this.left = this.right = null;
-            }
-        }
-
-        Node root; // Root of the K-D Tree
-
-        KDTree()
-        {
+        KDTree() {
             root = null; // Initialize the root
         }
 
         // Recursive method to insert a new point in the subtree
         // rooted with the given node
-        Node insertRec(Node root, int[] point, int depth)
+        KDTreeNode insertRec(KDTreeNode root, int[] point, int depth)
         {
             // Base case: If the tree is empty, return a new
             // node
             if (root == null) {
-                return new Node(point);
+                return new KDTreeNode(point);
             }
 
             // Calculate current dimension (cd) of comparison
@@ -61,7 +47,7 @@ import java.util.Arrays;
 
         // Recursive method to search a point in the subtree
         // rooted with the given node
-        boolean searchRec(Node root, int[] point, int depth)
+        boolean searchRec(KDTreeNode root, int[] point, int depth)
         {
             // Base case: The tree is empty or the point is
             // present at root
@@ -93,7 +79,7 @@ import java.util.Arrays;
 
         // Recursive method for range search in the subtree
         // rooted with the given node
-        void rangeSearchRec(Node root, int[] lower, int[] upper,
+        void rangeSearchRec(KDTreeNode root, int[] lower, int[] upper,
                             int depth)
         {
             if (root == null) {
@@ -164,4 +150,4 @@ import java.util.Arrays;
             tree.rangeSearch(lower, upper);
         }
     }
-}
+
