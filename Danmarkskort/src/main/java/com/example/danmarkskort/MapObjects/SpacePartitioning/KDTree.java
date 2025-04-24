@@ -6,27 +6,27 @@ import java.util.Arrays;
         // Antallet af dimensionen
         private static final int K = 2;
 
-        KDTreeNode root; // Root of the K-D Tree
+        private KDTreeNode root; // Root of the K-D Tree
 
-        KDTree() {
+        public KDTree() {
             root = null; // Initialize the root
         }
 
-        // Recursive method to insert a new point in the subtree
-        // rooted with the given node
-        KDTreeNode insertRec(KDTreeNode root, int[] point, int depth)
-        {
-            // Base case: If the tree is empty, return a new
-            // node
-            if (root == null) {
+        /** Recursive method to insert a new point in the subtree rooted with the given node
+         * @param root
+         * @param point
+         * @param depth
+         * @return
+         */
+        private KDTreeNode insertRec(KDTreeNode root, int[] point, int depth) {
+            if (root == null) { // Base case: If the tree is empty, return a new node
                 return new KDTreeNode(point);
             }
 
             // Calculate current dimension (cd) of comparison
             int cd = depth % K;
 
-            // Compare the new point with the root on current
-            // dimension and decide the left or right subtree
+            // Compare the new point with the root on current dimension and decide the left or right subtree
             if (point[cd] < root.point[cd]) {
                 root.left
                         = insertRec(root.left, point, depth + 1);
@@ -39,30 +39,33 @@ import java.util.Arrays;
             return root;
         }
 
-        // Method to insert a new point in the K-D Tree
-        void insert(int[] point)
-        {
+        /** Method to insert a new point in the K-D Tree
+         * @param point
+         */
+        void insert(int[] point) {
             root = insertRec(root, point, 0);
         }
 
-        // Recursive method to search a point in the subtree
-        // rooted with the given node
+        /** Recursive method to search a point in the subtree rooted with the given node
+         * @param root
+         * @param point
+         * @param depth
+         * @return
+         */
         boolean searchRec(KDTreeNode root, int[] point, int depth)
         {
-            // Base case: The tree is empty or the point is
-            // present at root
+            // Base case: The tree is empty
             if (root == null) {
                 return false;
             }
-            if (Arrays.equals(root.point, point)) {
+            if (Arrays.equals(root.point, point)) { //the point is present at root
                 return true;
             }
 
             // Calculate current dimension (cd)
             int cd = depth % K;
 
-            // Compare the point with the root on current
-            // dimension and decide the left or right subtree
+            // Compare the point with the root on current dimension and decide the left or right subtree
             if (point[cd] < root.point[cd]) {
                 return searchRec(root.left, point, depth + 1);
             }
@@ -71,26 +74,29 @@ import java.util.Arrays;
             }
         }
 
-        // Method to search a point in the K-D Tree
-        boolean search(int[] point)
-        {
+        /** Method to search a point in the K-D Tree
+         * @param point
+         * @return
+         */
+        boolean search(int[] point) {
             return searchRec(root, point, 0);
         }
 
-        // Recursive method for range search in the subtree
-        // rooted with the given node
-        void rangeSearchRec(KDTreeNode root, int[] lower, int[] upper,
-                            int depth)
-        {
+        /** Recursive method for range search in the subtree rooted with the given node
+         * @param root
+         * @param lower
+         * @param upper
+         * @param depth
+         */
+        void rangeSearchRec(KDTreeNode root, int[] lower, int[] upper, int depth) {
             if (root == null) {
                 return;
             }
 
-            // Check if the point of root is in range
+            // Check if the point of root is in range i samtlige dimensioner
             boolean inside = true;
             for (int i = 0; i < K; i++) {
-                if (root.point[i] < lower[i]
-                        || root.point[i] > upper[i]) {
+                if (root.point[i] < lower[i] || root.point[i] > upper[i]) {
                     inside = false;
                     break;
                 }
@@ -104,8 +110,7 @@ import java.util.Arrays;
             // Calculate current dimension (cd)
             int cd = depth % K;
 
-            // Check subtrees if they can have points within the
-            // range
+            // Check subtrees if they can have points within the range
             if (lower[cd] <= root.point[cd]) {
                 rangeSearchRec(root.left, lower, upper,
                         depth + 1);
@@ -116,11 +121,14 @@ import java.util.Arrays;
             }
         }
 
-        // Method for range search
-        void rangeSearch(int[] lower, int[] upper)
-        {
+        /** Method for range search
+         * @param lower
+         * @param upper
+         */
+        void rangeSearch(int[] lower, int[] upper) {
             rangeSearchRec(root, lower, upper, 0);
         }
+
 
         public static void main(String[] args)
         {
