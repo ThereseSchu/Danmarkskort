@@ -1,7 +1,7 @@
 package com.example.danmarkskort.MapObjects.SpacePartitioning;
 import java.util.Arrays;
 
-    class KDTree {
+    public class KDTree {
 
         // Antallet af dimensionen
         private static final int K = 2;
@@ -18,7 +18,7 @@ import java.util.Arrays;
          * @param depth
          * @return
          */
-        private KDTreeNode insertRec(KDTreeNode root, int[] point, int depth) {
+        private KDTreeNode insert(KDTreeNode root, float[] point, int depth) {
             if (root == null) { // Base case: If the tree is empty, return a new node
                 return new KDTreeNode(point);
             }
@@ -29,11 +29,11 @@ import java.util.Arrays;
             // Compare the new point with the root on current dimension and decide the left or right subtree
             if (point[cd] < root.point[cd]) {
                 root.left
-                        = insertRec(root.left, point, depth + 1);
+                        = insert(root.left, point, depth + 1);
             }
             else {
                 root.right
-                        = insertRec(root.right, point, depth + 1);
+                        = insert(root.right, point, depth + 1);
             }
 
             return root;
@@ -42,8 +42,8 @@ import java.util.Arrays;
         /** Method to insert a new point in the K-D Tree
          * @param point
          */
-        void insert(int[] point) {
-            root = insertRec(root, point, 0);
+        public void insert(float[] point) {
+            root = insert(root, point, 0);
         }
 
         /** Recursive method to search a point in the subtree rooted with the given node
@@ -52,9 +52,9 @@ import java.util.Arrays;
          * @param depth
          * @return
          */
-        boolean searchRec(KDTreeNode root, int[] point, int depth)
+        private boolean search(KDTreeNode root, float[] point, int depth)
         {
-            // Base case: The tree is empty
+            // Base case: The tree is empty HER SKAL DER LAVES MAGI FOR NEAREST NEIGHBOUR
             if (root == null) {
                 return false;
             }
@@ -67,10 +67,12 @@ import java.util.Arrays;
 
             // Compare the point with the root on current dimension and decide the left or right subtree
             if (point[cd] < root.point[cd]) {
-                return searchRec(root.left, point, depth + 1);
-            }
-            else {
-                return searchRec(root.right, point, depth + 1);
+                return search(root.left, point, depth + 1);
+            } else {
+                if (!search(root.right, point, depth + 1)) {//HVIS PUNKTET IKKE EKSISTER PRINT NÆRMESTE NABO!
+                    System.out.println(Arrays.toString(root.point));
+                }
+                return search(root.right, point, depth + 1);
             }
         }
 
@@ -78,8 +80,8 @@ import java.util.Arrays;
          * @param point
          * @return
          */
-        boolean search(int[] point) {
-            return searchRec(root, point, 0);
+        public boolean search(float[] point) {
+            return search(root, point, 0);
         }
 
         /** Recursive method for range search in the subtree rooted with the given node
@@ -88,7 +90,7 @@ import java.util.Arrays;
          * @param upper
          * @param depth
          */
-        void rangeSearchRec(KDTreeNode root, int[] lower, int[] upper, int depth) {
+        private void rangeSearch(KDTreeNode root, float[] lower, float[] upper, int depth) {
             if (root == null) {
                 return;
             }
@@ -112,11 +114,11 @@ import java.util.Arrays;
 
             // Check subtrees if they can have points within the range
             if (lower[cd] <= root.point[cd]) {
-                rangeSearchRec(root.left, lower, upper,
+                rangeSearch(root.left, lower, upper,
                         depth + 1);
             }
             if (upper[cd] >= root.point[cd]) {
-                rangeSearchRec(root.right, lower, upper,
+                rangeSearch(root.right, lower, upper,
                         depth + 1);
             }
         }
@@ -125,8 +127,8 @@ import java.util.Arrays;
          * @param lower
          * @param upper
          */
-        void rangeSearch(int[] lower, int[] upper) {
-            rangeSearchRec(root, lower, upper, 0);
+        public void rangeSearch(float[] lower, float[] upper) {
+            rangeSearch(root, lower, upper, 0);
         }
 
 
@@ -134,28 +136,28 @@ import java.util.Arrays;
         {
             KDTree tree = new KDTree();
 
-            int[][] points
+            float[][] points
                     = { { 3, 6 }, { 17, 15 }, { 13, 15 }, { 6, 12 },
                     { 9, 1 }, { 2, 7 },   { 10, 19 } };
 
             // Insert points into the K-D Tree
-            for (int[] point : points) {
+            for (float[] point : points) {
                 tree.insert(point);
             }
 
             // Search for specific points in the K-D Tree
-            System.out.println(
-                    tree.search(new int[] { 10, 19 })); // true
-            System.out.println(
-                    tree.search(new int[] { 12, 19 })); // false
+            System.out.println(tree.search(new float[] { 10, 19 })); // true
+            System.out.println(tree.search(new float[] { 12, 19 })); // false
 
             // Range search for points within the specified
             // range
-            int[] lower = { 0, 0 };
-            int[] upper = { 10, 10 };
+            float[] lower = { 0, 0 };
+            float[] upper = { 10, 10 };
 
             // Print points within range
             tree.rangeSearch(lower, upper);
         }
+
+
     }
 
