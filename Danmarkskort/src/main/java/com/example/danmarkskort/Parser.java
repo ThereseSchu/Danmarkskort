@@ -26,7 +26,8 @@ public class Parser implements Serializable {
     private final File file; //The file that's loaded in
     ///\[0] = minLat <br> \[1] = minLong <br> \[2] = maxLat <br> \[3] = maxLong
     private final double[] bounds;
-
+    private double totalLat;
+    private double totalLon;
     private int failedWays;
     private int failedRelations;
     private int failedNodes;
@@ -144,6 +145,9 @@ public class Parser implements Serializable {
         double lat = Double.parseDouble(input.getAttributeValue(null, "lat"));
         double lon = Double.parseDouble(input.getAttributeValue(null, "lon"));
         if (lat < bounds[0] || lat > bounds[2] || lon < bounds[1] || lon > bounds[3]) throw new MapObjectOutOfBoundsException("Node is out of bounds!");
+
+        totalLat = totalLat + lat;
+        totalLon = totalLon + lon;
 
         int nextInput = input.next();
         //If simple node, saves it and returns
@@ -439,6 +443,13 @@ public class Parser implements Serializable {
     public TLongObjectHashMap<Node> getNodes() { return id2Node; }
     public Set<Road> getRoads() { return roads; }
     public TLongObjectHashMap<Polygon> getPolygons() { return id2Polygon; }
+    public double getTotalLat() {
+        return totalLat;
+    }
+    public double getTotalLon() {
+        return totalLon;
+    }
+
     public void setNodes(TLongObjectHashMap<Node> nodes) { id2Node = nodes; }
     public void setRoads(TLongObjectHashMap<Road> roads) { id2Road = roads; }
     public void setPolygons(TLongObjectHashMap<Polygon> polygons) { id2Polygon = polygons; }

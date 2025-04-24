@@ -2,6 +2,7 @@ package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.Exceptions.ParserSavingException;
 import com.example.danmarkskort.MapObjects.*;
+import com.example.danmarkskort.MapObjects.SpacePartitioning.KDTree;
 import com.example.danmarkskort.Parser;
 import com.example.danmarkskort.Searching.Search;
 import gnu.trove.map.hash.TLongObjectHashMap;
@@ -58,7 +59,12 @@ public class Model {
             }
         }
         assert parser != null;
+
         //endregion
+        //KDTree sjov starter her tihi -T
+        KDTree kDTree = new KDTree();
+        kDTree.insert(findMedian());
+        
 
         //region Tilegrid
         //Converts into tilegrid if we haven't loaded a tilegrid in via OBJ
@@ -494,6 +500,15 @@ public class Model {
         minMaxCoords[3] = maxY;
         return minMaxCoords;
     }
+
+    private float[] findMedian() {
+        int amountOfNodes = parser.getNodes().size();
+        float medianLon = (float) (parser.getTotalLon() / amountOfNodes);
+        float medianLat = (float) (parser.getTotalLat() / amountOfNodes);
+
+        return new float[]{medianLon,medianLat};
+    }
+
     //endregion
 
     //region Getters and setters
