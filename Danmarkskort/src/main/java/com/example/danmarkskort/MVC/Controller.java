@@ -113,7 +113,7 @@ public class Controller implements Initializable {
      */
     private void loadFile(File mapFile) {
         model = Model.getInstance(mapFile.getPath(), canvas);
-        view.setTilegrid(model.getTilegrid());
+        view.setKDTree(model.getKDTree());
     }
 
     /** Runs right after a Controller is created --
@@ -312,7 +312,7 @@ public class Controller implements Initializable {
 
     /** Metode køres når man slipper sit klik på Canvas'et */
     @FXML protected void onCanvasClick(MouseEvent e) {
-        if (e.getClickCount() == 1) {
+        /*if (e.getClickCount() == 1) {
             double x, y;
 
             try {
@@ -340,6 +340,8 @@ public class Controller implements Initializable {
             assert closestNode != null;
             System.out.println(closestNode);
         }
+
+         */
         //endregion
 
         //region DOUBLE CLICK (Searching)

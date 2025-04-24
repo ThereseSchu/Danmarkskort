@@ -1,6 +1,7 @@
 package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.MapObjects.MapObject;
+import com.example.danmarkskort.MapObjects.SpacePartitioning.KDTree;
 import com.example.danmarkskort.MapObjects.Tile;
 import com.example.danmarkskort.MapObjects.Tilegrid;
 import javafx.fxml.FXMLLoader;
@@ -30,7 +31,7 @@ public class View {
     private Scene scene;
     private final Stage stage;
     private boolean firstTimeDrawingMap;
-    private Tilegrid tilegrid;
+    private KDTree kDTree;
     ///Extra objects outside the grid that are included in draw method. Objects are added in {@link #addObjectToDraw(MapObject)}
     private Set<MapObject> extraDrawObjects;
     //endregion
@@ -112,9 +113,9 @@ public class View {
         graphicsContext.setLineWidth(1/Math.sqrt(graphicsContext.getTransform().determinant()));
 
         //Draws map. Only draws tiles that are in view
-        if (tilegrid != null) {
+        if (kDTree != null) {
             try {
-                tilegrid.drawVisibleTiles(graphicsContext, getViewport(), getLOD());
+                kDTree.drawVisibleTiles(graphicsContext, getViewport(), getLOD());
             } catch (NonInvertibleTransformException e) {
                 System.out.println("Error getting viewport! Error: " + e.getMessage());
             }
@@ -169,12 +170,15 @@ public class View {
     //region Getters and setters
     public Stage getStage() { return stage; }
     public Affine getTrans() { return trans; }
-    public float[] getViewport() throws NonInvertibleTransformException {
+    public float[] getViewportMin() throws NonInvertibleTransformException {
         Point2D minXY = trans.inverseTransform(0, 0);
-        Point2D maxXY = trans.inverseTransform(canvas.getWidth(), canvas.getHeight());
-        return new float[]{(float) minXY.getX(), (float) minXY.getY(), (float) maxXY.getX(), (float) maxXY.getY()};
+        return new float[]{(float) minXY.getX(), (float) minXY.getY()};
     }
-    public void setTilegrid(Tilegrid tilegrid) { this.tilegrid = tilegrid; }
+    public float[] getViewportMax() throws NonInvertibleTransformException {
+        Point2D maxXY = trans.inverseTransform(canvas.getWidth(), canvas.getHeight());
+        return new float[]{(float) maxXY.getX(), (float) maxXY.getY()};
+    }
+    public void setKDTree(KDTree kDTree) { this.kDTree = kDTree; }
     public void setBgColor(Color bgColor) { this.bgColor = bgColor; }
     //endregion
 }

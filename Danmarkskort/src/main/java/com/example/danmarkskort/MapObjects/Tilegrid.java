@@ -93,7 +93,7 @@ public class Tilegrid implements Serializable {
      * @param viewport an array of length 4 with the following specifics: <br> [0] = minX <br> [1] = minY <br> [2] = maxX <br> [3] = maxY
      * @return all the tiles that are visible given the {@code canvasBounds}
      */
-    private List<Tile> getTilesInView(float[] viewport) {
+    private List<Tile> getTilesInView(float[] viewportMin, float[] viewportMax) {
         List<Tile> visibleTiles = new ArrayList<>();
 
         //Converts viewport's bounding box to tile indices
