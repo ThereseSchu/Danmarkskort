@@ -23,17 +23,17 @@ import java.util.Arrays;
                 return new KDTreeNode(point);
             }
 
-            // Calculate current dimension (cd) of comparison
-            int cd = depth % K;
+            // Calculate current dimension (currentDimension) of comparison
+            int currentDimension = depth % K;
 
-            // Compare the new point with the root on current dimension and decide the left or right subtree
-            if (point[cd] < root.point[cd]) {
-                root.left
-                        = insert(root.left, point, depth + 1);
+            // Compare the new point with the root on current dimension and decide the leftChild or rightChild subtree
+            if (point[currentDimension] < root.point[currentDimension]) {
+                root.leftChild
+                        = insert(root.leftChild, point, depth + 1);
             }
             else {
-                root.right
-                        = insert(root.right, point, depth + 1);
+                root.rightChild
+                        = insert(root.rightChild, point, depth + 1);
             }
 
             return root;
@@ -47,32 +47,35 @@ import java.util.Arrays;
         }
 
         /** Recursive method to search a point in the subtree rooted with the given node
-         * @param root
+         * @param current
          * @param point
          * @param depth
          * @return
          */
-        private boolean search(KDTreeNode root, float[] point, int depth)
+        private boolean search(KDTreeNode current, float[] point, int depth)
         {
             // Base case: The tree is empty HER SKAL DER LAVES MAGI FOR NEAREST NEIGHBOUR
-            if (root == null) {
+            if (current == null) {
                 return false;
             }
-            if (Arrays.equals(root.point, point)) { //the point is present at root
+            if (Arrays.equals(current.point, point)) { //the point is present at current
                 return true;
             }
 
-            // Calculate current dimension (cd)
-            int cd = depth % K;
+            // Calculate current dimension (currentDimension)
+            int currentDimension = depth % K;
 
-            // Compare the point with the root on current dimension and decide the left or right subtree
-            if (point[cd] < root.point[cd]) {
-                return search(root.left, point, depth + 1);
-            } else {
-                if (!search(root.right, point, depth + 1)) {//HVIS PUNKTET IKKE EKSISTER PRINT NÆRMESTE NABO!
-                    System.out.println(Arrays.toString(root.point));
+            // Compare the point with the current on current dimension and decide the leftChild or rightChild subtree
+            if (point[currentDimension] < current.point[currentDimension]) {
+                if (current.leftChild == null) {//HVIS PUNKTET IKKE EKSISTER PRINT NÆRMESTE NABO!
+                    System.out.println("Nearest neighbour: " + Arrays.toString(current.point));
                 }
-                return search(root.right, point, depth + 1);
+                return search(current.leftChild, point, depth + 1);
+            } else {
+                if (current.rightChild == null) {//HVIS PUNKTET IKKE EKSISTER PRINT NÆRMESTE NABO!
+                    System.out.println("Nearest neightbour: " + Arrays.toString(current.point));
+                }
+                return search(current.rightChild, point, depth + 1);
             }
         }
 
@@ -114,11 +117,11 @@ import java.util.Arrays;
 
             // Check subtrees if they can have points within the range
             if (lower[cd] <= root.point[cd]) {
-                rangeSearch(root.left, lower, upper,
+                rangeSearch(root.leftChild, lower, upper,
                         depth + 1);
             }
             if (upper[cd] >= root.point[cd]) {
-                rangeSearch(root.right, lower, upper,
+                rangeSearch(root.rightChild, lower, upper,
                         depth + 1);
             }
         }
@@ -149,8 +152,7 @@ import java.util.Arrays;
             System.out.println(tree.search(new float[] { 10, 19 })); // true
             System.out.println(tree.search(new float[] { 12, 19 })); // false
 
-            // Range search for points within the specified
-            // range
+            // Range search for points within the specified range
             float[] lower = { 0, 0 };
             float[] upper = { 10, 10 };
 
