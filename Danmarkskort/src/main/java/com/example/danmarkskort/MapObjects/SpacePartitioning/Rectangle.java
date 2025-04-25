@@ -15,7 +15,8 @@ public class Rectangle {
     }
 
     public Rectangle combine(Rectangle a, Rectangle b) {
-        return new Rectangle(Math.min(a.minX, b.minX), Math.min(a.minY, b.minY), Math.max(a.maxX, b.maxX), Math.max(a.maxY, b.maxY));
+        return new Rectangle(Math.min(a.minX, b.minX), Math.max(a.maxX, b.maxX), Math.min(a.minY, b.minY), Math.max(a.maxY, b.maxY)
+        );
     }
 
     public float sizeOfCombined(Rectangle other) {
