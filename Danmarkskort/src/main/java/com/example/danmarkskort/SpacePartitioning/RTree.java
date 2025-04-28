@@ -1,5 +1,9 @@
 package com.example.danmarkskort.SpacePartitioning;
 
+import com.example.danmarkskort.MapObjects.MapObject;
+import com.example.danmarkskort.MapObjects.Tile;
+import javafx.scene.canvas.GraphicsContext;
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -8,6 +12,7 @@ public class RTree {
     private RTreeNode root;
     private final int maxEntries = 65;
     private final int minEntries = 25;
+    private List<Entry> visibleObjects;
 
     public RTree() {
         this.root = new RTreeNode(true);
@@ -183,11 +188,11 @@ public class RTree {
 
     public Entry findNearestNeighbor(Rectangle query) {
         // We start from the root of the tree
-        return findNearestNeighborRecursive(root, query, null, Float.MAX_VALUE);
+        return findNearestNeighbor(root, query, null, Float.MAX_VALUE);
     }
 
     // Recursive method to search for the nearest neighbor
-    private Entry findNearestNeighborRecursive(RTreeNode node, Rectangle query, Entry bestEntry, float bestDistance) {
+    private Entry findNearestNeighbor(RTreeNode node, Rectangle query, Entry bestEntry, float bestDistance) {
         // If the node is a leaf node, check the entries for the nearest neighbor
         if (node.isLeaf()) {
             for (Entry entry : node.getEntries()) {
@@ -204,7 +209,7 @@ public class RTree {
                 // Calculate the minimum distance from the query rectangle to the node's MBR (bounding box)
                 float distance = distanceBetweenRectangles(query, childNode.getMBR());
                 if (distance < bestDistance) {
-                    bestEntry = findNearestNeighborRecursive(childNode, query, bestEntry, bestDistance);
+                    bestEntry = findNearestNeighbor(childNode, query, bestEntry, bestDistance);
                 }
             }
         }
@@ -213,15 +218,27 @@ public class RTree {
     }
 
     // Helper function to calculate the Euclidean distance between the center of two rectangles
-    private float distanceBetweenRectangles(Rectangle r1, Rectangle r2) {
-        float r1CenterX = (r1.minX + r1.maxX) / 2;
-        float r1CenterY = (r1.minY + r1.maxY) / 2;
-        float r2CenterX = (r2.minX + r2.maxX) / 2;
-        float r2CenterY = (r2.minY + r2.maxY) / 2;
+    private float distanceBetweenRectangles(Rectangle a, Rectangle b) {
+        float aCenterX = (a.getBoundingBox()[0] + a.getBoundingBox()[2]) / 2;
+        float aCenterY = (a.getBoundingBox()[1] + a.getBoundingBox()[3]) / 2;
+        float bCenterX = (b.getBoundingBox()[0] + b.getBoundingBox()[2]) / 2;
+        float bCenterY = (b.getBoundingBox()[1] + b.getBoundingBox()[3]) / 2;
 
-        return (float) Math.sqrt(Math.pow(r1CenterX - r2CenterX, 2) + Math.pow(r1CenterY - r2CenterY, 2));
+        return (float) Math.sqrt(Math.pow(aCenterX - bCenterX, 2) + Math.pow(aCenterY - bCenterY, 2));
+    }
+    /*
+    public void drawVisibleTiles(GraphicsContext graphicsContext, float[] viewport, int levelOfDetail) {
+        if (levelOfDetail < 1) zoomedOutTile.draw(graphicsContext, levelOfDetail);
+        else {
+            visibleObjects = search(new Rectangle(viewport));
+            for (Entry entry : visibleObjects) {
+                entry.draw(graphicsContext, levelOfDetail); //MÅSKE SKAL RTREE KALDE TEGNEMETODERNE
+            }
+        }
     }
 
+     */
+/*
     // Method to print the structure of the RTree
     public static void main(String[] args) {
         // Step 1: Create a new RTree
@@ -229,19 +246,19 @@ public class RTree {
 
         // Step 2: Insert rectangles into the tree
         System.out.println("Inserting rectangles...");
-        rTree.insert(new Rectangle(0, 10, 0, 10), "Rectangle 1");
-        rTree.insert(new Rectangle(5, 15, 5, 15), "Rectangle 2");
-        rTree.insert(new Rectangle(10, 20, 10, 20), "Rectangle 3");
-        rTree.insert(new Rectangle(20, 30, 20, 30), "Rectangle 4");
-        rTree.insert(new Rectangle(15, 25, 15, 25), "Rectangle 5");
-        rTree.insert(new Rectangle(25, 35, 25, 35), "Rectangle 6");
+        rTree.insert(new Rectangle(new float[]{0, 10, 0, 10}), "Rectangle 1");
+        rTree.insert(new Rectangle(new float[]{5, 15, 5, 15}), "Rectangle 2");
+        rTree.insert(new Rectangle(new float[]{10, 20, 10, 20}), "Rectangle 3");
+        rTree.insert(new Rectangle(new float[]{20, 30, 20, 30}), "Rectangle 4");
+        rTree.insert(new Rectangle(new float[]{15, 25, 15, 25}), "Rectangle 5");
+        rTree.insert(new Rectangle(new float[]{25, 35, 25, 35}), "Rectangle 6");
 
         // Step 3: Print the structure of the RTree
         printRTreeStructure(rTree);
 
         // Step 4: Perform a search query (find all rectangles within a given region)
         System.out.println("\nSearch Query: Finding rectangles within region (5, 5, 25, 25)...");
-        Rectangle querySearch = new Rectangle(5, 25, 5, 25); // Search region
+        Rectangle querySearch = new Rectangle(new float[]{5, 25, 5, 25}); // Search region
         List<Entry> searchResults = rTree.search(querySearch);
         System.out.println("Found rectangles in search query:");
         for (Entry entry : searchResults) {
@@ -250,15 +267,15 @@ public class RTree {
 
         // Step 5: Perform a nearest neighbor search
         System.out.println("\nNearest Neighbor Search: Finding nearest rectangle to (12, 12)...");
-        Rectangle queryNN = new Rectangle(12, 12, 12, 12); // Point near Rectangle 2
+        Rectangle queryNN = new Rectangle(new float[]{12, 12, 12, 12}); // Point near Rectangle 2
         Entry nearestEntry = rTree.findNearestNeighbor(queryNN);
         System.out.println("Nearest neighbor: " + nearestEntry.nodeOrData);
 
         // Step 6: Insert more rectangles to trigger node splits
         System.out.println("\nInserting more rectangles to trigger node splits...");
-        rTree.insert(new Rectangle(30, 40, 30, 40), "Rectangle 7");
-        rTree.insert(new Rectangle(40, 50, 40, 50), "Rectangle 8");
-        rTree.insert(new Rectangle(50, 60, 50, 60), "Rectangle 9");
+        rTree.insert(new Rectangle(new float[]{30, 40, 30, 40}), "Rectangle 7");
+        rTree.insert(new Rectangle(new float[]{40, 50, 40, 50}), "Rectangle 8");
+        rTree.insert(new Rectangle(new float[]{50, 60, 50, 60}), "Rectangle 9");
 
         // Step 7: Print the updated structure of the RTree
         printRTreeStructure(rTree);
@@ -285,4 +302,6 @@ public class RTree {
             }
         }
     }
+
+ */
 }

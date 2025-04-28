@@ -4,6 +4,8 @@ import com.example.danmarkskort.Exceptions.ParserSavingException;
 import com.example.danmarkskort.MapObjects.*;
 import com.example.danmarkskort.Parser;
 import com.example.danmarkskort.Searching.Search;
+import com.example.danmarkskort.SpacePartitioning.RTree;
+import com.example.danmarkskort.SpacePartitioning.Rectangle;
 import gnu.trove.map.hash.TLongObjectHashMap;
 import javafx.scene.canvas.Canvas;
 
@@ -24,6 +26,7 @@ public class Model {
     private Tilegrid tilegrid;
     private Search search;
     private List<Road> latestRoute;
+    private RTree rTree;
     //endregion
 
     //region Constructor(s)
@@ -60,6 +63,13 @@ public class Model {
         assert parser != null;
         //endregion
 
+        //region RTree ---- Her startes R-Træ i stedet fordi det er sejt! - T
+        System.out.println("Starting on RTree!");
+        this.rTree = new RTree();
+        initializeRTree();
+
+        System.out.println("Finished creating RTree!");
+        //endregion
         //region Tilegrid
         //Converts into tilegrid if we haven't loaded a tilegrid in via OBJ
         System.out.println("Starting on tilegrid!");
@@ -74,6 +84,8 @@ public class Model {
         search = new Search(parser.getNodes().valueCollection());
         parser = null; //Fjerner reference til parser så den bliver GC'et
     }
+
+
     //endregion
 
     //region Methods
@@ -458,6 +470,21 @@ public class Model {
              }
          }
          return tileGrid;
+    }
+
+    private void initializeRTree() {
+        //Adds nodes to the RTree:
+        for (Node node : parser.getNodes().valueCollection()) {
+            rTree.insert(new Rectangle(node.getBoundingBox()), node);
+        }
+        //Adds roads to RTree;
+        for (Road road : parser.getRoads()) {
+            rTree.insert(new Rectangle(road.getBoundingBox()), road);
+        }
+        //Adds polygons to RTree;
+        for (Polygon polygon : parser.getPolygons().valueCollection()) {
+            rTree.insert(new Rectangle(polygon.getBoundingBox()), polygon);
+        }
     }
 
     /// @return the minimum x and y coordinate and the maximum. Used for splitting that box into tiles}
