@@ -155,4 +155,44 @@ public class RTree {
         }
         return mbr.combine(mbr, e.getMBR());
     }
+
+
+    public static void main(String[] args) {
+        // Create a new RTree
+        RTree rTree = new RTree();
+
+        // Test 1: Insert some rectangles into the R-tree
+        System.out.println("Inserting rectangles into the RTree...");
+
+        rTree.insert(new Rectangle(0, 10, 0, 10), "Rectangle 1");
+        rTree.insert(new Rectangle(5, 15, 5, 15), "Rectangle 2");
+        rTree.insert(new Rectangle(10, 20, 10, 20), "Rectangle 3");
+        rTree.insert(new Rectangle(20, 30, 20, 30), "Rectangle 4");
+        rTree.insert(new Rectangle(15, 25, 15, 25), "Rectangle 5");
+
+        // Test 2: Print the structure of the tree (root and child nodes)
+        printRTree(rTree);
+    }
+
+    // Method to print the structure of the RTree
+    public static void printRTree(RTree rTree) {
+        System.out.println("Printing RTree structure:");
+        RTreeNode root = rTree.root;
+
+        // Print the MBR of the root node
+        System.out.println("Root MBR: " + (root.getMBR() != null ? root.getMBR() : "null"));
+
+        // Print the MBRs of child nodes (entries)
+        System.out.println("Entries in the root node:");
+        for (Entry entry : root.getEntries()) {
+            if (entry.nodeOrData instanceof RTreeNode) {
+                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                System.out.println("  Child Node MBR: " + (childNode.getMBR() != null ? childNode.getMBR() : "null"));
+                System.out.println("  Number of entries in child node: " + childNode.getEntries().size());
+            } else {
+                // If it's not a node, it's data.
+                System.out.println("  Data: " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+            }
+        }
+    }
 }

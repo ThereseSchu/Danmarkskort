@@ -2,7 +2,6 @@ package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.Exceptions.ParserSavingException;
 import com.example.danmarkskort.MapObjects.*;
-import com.example.danmarkskort.MapObjects.SpacePartitioning.KDTree;
 import com.example.danmarkskort.Parser;
 import com.example.danmarkskort.Searching.Search;
 import gnu.trove.map.hash.TLongObjectHashMap;
@@ -25,7 +24,7 @@ public class Model {
     private Tilegrid tilegrid;
     private Search search;
     private List<Road> latestRoute;
-    private KDTree kdTree;
+
     //endregion
 
     //region Constructor(s)
@@ -507,21 +506,9 @@ public class Model {
         return new float[]{medianLon,medianLat};
     }
 
-    private void initializeKDTree() {
-        KDTree kDTree = new KDTree();
-        //Indsætter median rod!
-        kDTree.insert(findMedian());
-        for (Node node : parser.getNodes().valueCollection()) {
-            kDTree.insert(new float[]{node.getX(),node.getY()});
-        }
-        System.out.println("KDTree loaded!");
-        //region Tilegrid
-    }
-
     //endregion
 
     //region Getters and setters
-    public KDTree getKDTree() { return kdTree; }
     public List<Road> getLatestRoute() { return latestRoute; }
     public void setLatestRoute(List<Road> route) { latestRoute = route; }
     //endregion

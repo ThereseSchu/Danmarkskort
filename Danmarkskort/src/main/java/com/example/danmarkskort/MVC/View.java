@@ -1,7 +1,6 @@
 package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.MapObjects.MapObject;
-import com.example.danmarkskort.MapObjects.SpacePartitioning.KDTree;
 import com.example.danmarkskort.MapObjects.Tile;
 import com.example.danmarkskort.MapObjects.Tilegrid;
 import javafx.fxml.FXMLLoader;
