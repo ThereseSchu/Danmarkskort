@@ -19,7 +19,7 @@ public class Entry {
         return mBR;
     }
 
-    public void setParentNode(RTreeNode parentNode) {
-        this.nodeOrData = parentNode;  // Assign the parent node to the entry's nodeOrData field
+    public void setParentNode(RTreeNode parentNode) { //Dette giver da ikke mening
+        this.nodeOrData = parentNode;
     }
 }

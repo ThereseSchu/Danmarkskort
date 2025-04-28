@@ -17,7 +17,7 @@ public class RTree {
         Entry newEntry = new Entry(rect, data, true);
         RTreeNode leaf = chooseLeaf(root, newEntry);
 
-        newEntry.setParentNode(leaf);  // Optionally track parent node for tracing
+        //newEntry.setParentNode(leaf);  // Optionally track parent node for tracing
         leaf.entries.add(newEntry);
 
         if (leaf.entries.size() > maxEntries) {
@@ -224,26 +224,65 @@ public class RTree {
 
     // Method to print the structure of the RTree
     public static void main(String[] args) {
+        // Step 1: Create a new RTree
         RTree rTree = new RTree();
 
-        // Insert some rectangles into the R-tree
+        // Step 2: Insert rectangles into the tree
+        System.out.println("Inserting rectangles...");
         rTree.insert(new Rectangle(0, 10, 0, 10), "Rectangle 1");
         rTree.insert(new Rectangle(5, 15, 5, 15), "Rectangle 2");
         rTree.insert(new Rectangle(10, 20, 10, 20), "Rectangle 3");
         rTree.insert(new Rectangle(20, 30, 20, 30), "Rectangle 4");
         rTree.insert(new Rectangle(15, 25, 15, 25), "Rectangle 5");
+        rTree.insert(new Rectangle(25, 35, 25, 35), "Rectangle 6");
 
-        // Nearest Neighbor Search
-        Rectangle queryNN = new Rectangle(12, 14, 12, 14);  // Point near "Rectangle 2"
+        // Step 3: Print the structure of the RTree
+        printRTreeStructure(rTree);
+
+        // Step 4: Perform a search query (find all rectangles within a given region)
+        System.out.println("\nSearch Query: Finding rectangles within region (5, 5, 25, 25)...");
+        Rectangle querySearch = new Rectangle(5, 25, 5, 25); // Search region
+        List<Entry> searchResults = rTree.search(querySearch);
+        System.out.println("Found rectangles in search query:");
+        for (Entry entry : searchResults) {
+            System.out.println("  " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+        }
+
+        // Step 5: Perform a nearest neighbor search
+        System.out.println("\nNearest Neighbor Search: Finding nearest rectangle to (12, 12)...");
+        Rectangle queryNN = new Rectangle(12, 12, 12, 12); // Point near Rectangle 2
         Entry nearestEntry = rTree.findNearestNeighbor(queryNN);
         System.out.println("Nearest neighbor: " + nearestEntry.nodeOrData);
 
-        // Search Query
-        Rectangle querySearch = new Rectangle(5, 25, 5, 25);  // Search for all rectangles within this region
-        List<Entry> searchResults = rTree.search(querySearch);
-        System.out.println("Search query results:");
-        for (Entry entry : searchResults) {
-            System.out.println("  " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+        // Step 6: Insert more rectangles to trigger node splits
+        System.out.println("\nInserting more rectangles to trigger node splits...");
+        rTree.insert(new Rectangle(30, 40, 30, 40), "Rectangle 7");
+        rTree.insert(new Rectangle(40, 50, 40, 50), "Rectangle 8");
+        rTree.insert(new Rectangle(50, 60, 50, 60), "Rectangle 9");
+
+        // Step 7: Print the updated structure of the RTree
+        printRTreeStructure(rTree);
+    }
+
+    // Method to print the structure of the RTree (root and child nodes)
+    public static void printRTreeStructure(RTree rTree) {
+        System.out.println("\nPrinting RTree structure:");
+        RTreeNode root = rTree.root;
+
+        // Print the MBR of the root node
+        System.out.println("Root MBR: " + (root.getMBR() != null ? root.getMBR() : "null"));
+
+        // Print the MBRs of child nodes (entries)
+        System.out.println("Entries in the root node:");
+        for (Entry entry : root.getEntries()) {
+            if (entry.nodeOrData instanceof RTreeNode) {
+                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                System.out.println("  Child Node MBR: " + (childNode.getMBR() != null ? childNode.getMBR() : "null"));
+                System.out.println("  Number of entries in child node: " + childNode.getEntries().size());
+            } else {
+                // If it's not a node, it's data.
+                System.out.println("  Data: " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+            }
         }
     }
 }

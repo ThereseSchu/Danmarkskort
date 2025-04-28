@@ -60,7 +60,7 @@ public class Model {
         assert parser != null;
 
         //endregion
-        //KDTree sjov starter her tihi -T
+        //RTree starter her! -T
         System.out.println("Starting on KDTree");
         //Converts into tilegrid if we haven't loaded a tilegrid in via OBJ
         System.out.println("Starting on tilegrid!");
