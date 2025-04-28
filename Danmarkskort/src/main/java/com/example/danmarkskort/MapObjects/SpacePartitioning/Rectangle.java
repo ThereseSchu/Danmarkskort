@@ -15,12 +15,11 @@ public class Rectangle {
     }
 
     public Rectangle combine(Rectangle a, Rectangle b) {
-        return new Rectangle(Math.min(a.minX, b.minX), Math.max(a.maxX, b.maxX), Math.min(a.minY, b.minY), Math.max(a.maxY, b.maxY)
-        );
+        return new Rectangle(Math.min(a.minX, b.minX), Math.max(a.maxX, b.maxX), Math.min(a.minY, b.minY), Math.max(a.maxY, b.maxY));
     }
 
     public float sizeOfCombined(Rectangle other) {
-        Rectangle combined = combine(other, this);
+        Rectangle combined = combine(this, other);
         return combined.calcArea() - this.calcArea();
     }
 
@@ -28,6 +27,4 @@ public class Rectangle {
         return !(this.maxX < other.minX || this.minX > other.maxX ||
                 this.maxY < other.minY || this.minY > other.maxY);
     }
-
-
 }

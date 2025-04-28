@@ -1,6 +1,7 @@
 package com.example.danmarkskort.MapObjects.SpacePartitioning;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class RTree {
@@ -16,7 +17,7 @@ public class RTree {
         Entry newEntry = new Entry(rect, data, true);
         RTreeNode leaf = chooseLeaf(root, newEntry);
 
-        newEntry.setParentNode(leaf);  // Hvis du vil kunne trace tilbage via entry (valgfrit)
+        newEntry.setParentNode(leaf);  // Optionally track parent node for tracing
         leaf.entries.add(newEntry);
 
         if (leaf.entries.size() > maxEntries) {
@@ -46,7 +47,7 @@ public class RTree {
         List<Entry> allEntries = new ArrayList<>(node.getEntries());
         node.getEntries().clear();
 
-        // 1. Find de to værste entries (seed pair)
+        // 1. Find the two worst entries (seed pair)
         Entry seed1 = null, seed2 = null;
         float maxWaste = -1;
 
@@ -65,7 +66,7 @@ public class RTree {
             }
         }
 
-        // 2. Opret nye grupper
+        // 2. Create new groups
         RTreeNode group1 = new RTreeNode(node.isLeaf());
         group1.setParent(node.getParent());
         RTreeNode group2 = new RTreeNode(node.isLeaf());
@@ -76,7 +77,7 @@ public class RTree {
         allEntries.remove(seed1);
         allEntries.remove(seed2);
 
-        // 3. Fordel resterende entries
+        // 3. Distribute remaining entries
         while (!allEntries.isEmpty()) {
             if (group1.entries.size() + allEntries.size() == minEntries) {
                 group1.entries.addAll(allEntries);
@@ -111,7 +112,7 @@ public class RTree {
             allEntries.remove(next);
         }
 
-        // 4. Erstat node – håndter root split
+        // 4. Replace node – handle root split
         if (node == root) {
             RTreeNode newRoot = new RTreeNode(false);
             newRoot.entries.add(new Entry(group1.getMBR(), group1, false));
@@ -122,10 +123,12 @@ public class RTree {
         } else {
             RTreeNode parent = node.getParent();
 
-            // Fjern gammel entry og tilføj ny
-            for (Entry e : parent.entries) {
+            // Safely remove the old entry from the parent
+            Iterator<Entry> iterator = parent.entries.iterator();
+            while (iterator.hasNext()) {
+                Entry e = iterator.next();
                 if (e.nodeOrData == node) {
-                    parent.entries.remove(e);
+                    iterator.remove();
                     break;
                 }
             }
@@ -140,19 +143,16 @@ public class RTree {
             parent.entries.add(entry2);
 
             if (parent.entries.size() > maxEntries) {
-                splitNode(parent);  // rekursivt split opad
+                splitNode(parent);  // recursively split upwards
             }
         }
-
     }
 
     private Rectangle combineGroup(RTreeNode group, Entry e) {
-        Rectangle mbr = group.entries.getFirst().getMBR();
+        Rectangle mbr = group.entries.get(0).getMBR();
         for (int i = 1; i < group.entries.size(); i++) {
             mbr = mbr.combine(mbr, group.entries.get(i).getMBR());
         }
         return mbr.combine(mbr, e.getMBR());
     }
-
-
 }

@@ -1,4 +1,5 @@
 package com.example.danmarkskort.MapObjects.SpacePartitioning;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,7 +8,6 @@ public class RTreeNode {
     public boolean isLeaf;
     RTreeNode parent;
 
-
     public RTreeNode(boolean isLeaf) {
         this.isLeaf = isLeaf;
     }
@@ -15,10 +15,14 @@ public class RTreeNode {
     public Rectangle getMBR() {
         if (entries.isEmpty()) return null;
 
-        Rectangle mbr = entries.getFirst().mBR;
+        // Start with the MBR of the first entry.
+        Rectangle mbr = entries.get(0).mBR;
+
+        // Combine it with each subsequent entry's MBR.
         for (int i = 1; i < entries.size(); i++) {
             mbr = mbr.combine(mbr, entries.get(i).getMBR());
         }
+
         return mbr;
     }
 

@@ -18,4 +18,8 @@ public class Entry {
     public Rectangle getMBR() {
         return mBR;
     }
+
+    public void setParentNode(RTreeNode parentNode) {
+        this.nodeOrData = parentNode;  // Assign the parent node to the entry's nodeOrData field
+    }
 }
