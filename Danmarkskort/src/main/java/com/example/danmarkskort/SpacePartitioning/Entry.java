@@ -1,0 +1,25 @@
+package com.example.danmarkskort.SpacePartitioning;
+
+public class Entry {
+    public Rectangle mBR;
+    public Object nodeOrData;
+    public boolean isLeafEntry;
+
+    public Entry(Rectangle mBR, Object nodeOrData, boolean isLeafEntry) {
+        this.mBR = mBR;
+        this.nodeOrData = nodeOrData;
+        this.isLeafEntry = isLeafEntry;
+    }
+
+    public boolean isLeafEntry() {
+        return isLeafEntry;
+    }
+
+    public Rectangle getMBR() {
+        return mBR;
+    }
+
+    public void setParentNode(RTreeNode parentNode) { //Dette giver da ikke mening
+        this.nodeOrData = parentNode;
+    }
+}

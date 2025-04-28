@@ -1,0 +1,288 @@
+package com.example.danmarkskort.SpacePartitioning;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+public class RTree {
+    private RTreeNode root;
+    private final int maxEntries = 65;
+    private final int minEntries = 25;
+
+    public RTree() {
+        this.root = new RTreeNode(true);
+    }
+
+    public void insert(Rectangle rect, Object data) {
+        Entry newEntry = new Entry(rect, data, true);
+        RTreeNode leaf = chooseLeaf(root, newEntry);
+
+        //newEntry.setParentNode(leaf);  // Optionally track parent node for tracing
+        leaf.entries.add(newEntry);
+
+        if (leaf.entries.size() > maxEntries) {
+            splitNode(leaf);
+        }
+    }
+
+    private RTreeNode chooseLeaf(RTreeNode root, Entry entry) {
+        if (root.isLeaf()) {
+            return root;
+        }
+
+        RTreeNode best = null;
+        float minEnlargement = Float.MAX_VALUE;
+
+        for (Entry e : root.entries) {
+            float enlargement = e.getMBR().sizeOfCombined(entry.getMBR());
+            if (enlargement < minEnlargement) {
+                minEnlargement = enlargement;
+                best = (RTreeNode) e.nodeOrData;
+            }
+        }
+        return chooseLeaf(best, entry);
+    }
+
+    private void splitNode(RTreeNode node) {
+        List<Entry> allEntries = new ArrayList<>(node.getEntries());
+        node.getEntries().clear();
+
+        // 1. Find the two worst entries (seed pair)
+        Entry seed1 = null, seed2 = null;
+        float maxWaste = -1;
+
+        for (int i = 0; i < allEntries.size(); i++) {
+            for (int j = i + 1; j < allEntries.size(); j++) {
+                Entry e1 = allEntries.get(i);
+                Entry e2 = allEntries.get(j);
+                Rectangle combined = e1.getMBR().combine(e1.getMBR(), e2.getMBR());
+                float waste = combined.calcArea() - e1.getMBR().calcArea() - e2.getMBR().calcArea();
+
+                if (waste > maxWaste) {
+                    maxWaste = waste;
+                    seed1 = e1;
+                    seed2 = e2;
+                }
+            }
+        }
+
+        // 2. Create new groups
+        RTreeNode group1 = new RTreeNode(node.isLeaf());
+        group1.setParent(node.getParent());
+        RTreeNode group2 = new RTreeNode(node.isLeaf());
+        group2.setParent(node.getParent());
+        group1.entries.add(seed1);
+        group2.entries.add(seed2);
+
+        allEntries.remove(seed1);
+        allEntries.remove(seed2);
+
+        // 3. Distribute remaining entries
+        while (!allEntries.isEmpty()) {
+            if (group1.entries.size() + allEntries.size() == minEntries) {
+                group1.entries.addAll(allEntries);
+                break;
+            }
+            if (group2.entries.size() + allEntries.size() == minEntries) {
+                group2.entries.addAll(allEntries);
+                break;
+            }
+
+            Entry next = null;
+            float maxDiff = -1;
+            boolean toGroup1 = false;
+
+            for (Entry e : allEntries) {
+                Rectangle r1 = combineGroup(group1, e);
+                Rectangle r2 = combineGroup(group2, e);
+                float diff = Math.abs(r1.calcArea() - r2.calcArea());
+
+                if (diff > maxDiff) {
+                    maxDiff = diff;
+                    next = e;
+                    toGroup1 = r1.calcArea() < r2.calcArea();
+                }
+            }
+
+            if (toGroup1) {
+                group1.entries.add(next);
+            } else {
+                group2.entries.add(next);
+            }
+            allEntries.remove(next);
+        }
+
+        // 4. Replace node – handle root split
+        if (node == root) {
+            RTreeNode newRoot = new RTreeNode(false);
+            newRoot.entries.add(new Entry(group1.getMBR(), group1, false));
+            newRoot.entries.add(new Entry(group2.getMBR(), group2, false));
+            group1.setParent(newRoot);
+            group2.setParent(newRoot);
+            this.root = newRoot;
+        } else {
+            RTreeNode parent = node.getParent();
+
+            // Safely remove the old entry from the parent
+            Iterator<Entry> iterator = parent.entries.iterator();
+            while (iterator.hasNext()) {
+                Entry e = iterator.next();
+                if (e.nodeOrData == node) {
+                    iterator.remove();
+                    break;
+                }
+            }
+
+            Entry entry1 = new Entry(group1.getMBR(), group1, node.isLeaf());
+            Entry entry2 = new Entry(group2.getMBR(), group2, node.isLeaf());
+
+            group1.setParent(parent);
+            group2.setParent(parent);
+
+            parent.entries.add(entry1);
+            parent.entries.add(entry2);
+
+            if (parent.entries.size() > maxEntries) {
+                splitNode(parent);  // recursively split upwards
+            }
+        }
+    }
+
+    private Rectangle combineGroup(RTreeNode group, Entry e) {
+        Rectangle mbr = group.entries.getFirst().getMBR();
+        for (int i = 1; i < group.entries.size(); i++) {
+            mbr = mbr.combine(mbr, group.entries.get(i).getMBR());
+        }
+        return mbr.combine(mbr, e.getMBR());
+    }
+
+    public List<Entry> search(Rectangle query) {
+        List<Entry> results = new ArrayList<>();
+        search(root, query, results);
+        return results;
+    }
+
+    private void search(RTreeNode node, Rectangle query, List<Entry> results) {
+        // If it's a leaf node, check all entries
+        if (node.isLeaf()) {
+            for (Entry entry : node.getEntries()) {
+                if (entry.getMBR().isIntersecting(query)) {
+                    results.add(entry);  // Add the entry if it intersects with the query rectangle
+                }
+            }
+        } else {
+            // If it's not a leaf node, check the children
+            for (Entry entry : node.getEntries()) {
+                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                if (childNode.getMBR().isIntersecting(query)) {
+                    search(childNode, query, results);  // Recurse into the child node if it intersects
+                }
+            }
+        }
+    }
+
+    public Entry findNearestNeighbor(Rectangle query) {
+        // We start from the root of the tree
+        return findNearestNeighborRecursive(root, query, null, Float.MAX_VALUE);
+    }
+
+    // Recursive method to search for the nearest neighbor
+    private Entry findNearestNeighborRecursive(RTreeNode node, Rectangle query, Entry bestEntry, float bestDistance) {
+        // If the node is a leaf node, check the entries for the nearest neighbor
+        if (node.isLeaf()) {
+            for (Entry entry : node.getEntries()) {
+                float distance = distanceBetweenRectangles(query, entry.getMBR());
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    bestEntry = entry;
+                }
+            }
+        } else {
+            // If it's not a leaf node, check the children
+            for (Entry entry : node.getEntries()) {
+                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                // Calculate the minimum distance from the query rectangle to the node's MBR (bounding box)
+                float distance = distanceBetweenRectangles(query, childNode.getMBR());
+                if (distance < bestDistance) {
+                    bestEntry = findNearestNeighborRecursive(childNode, query, bestEntry, bestDistance);
+                }
+            }
+        }
+
+        return bestEntry;
+    }
+
+    // Helper function to calculate the Euclidean distance between the center of two rectangles
+    private float distanceBetweenRectangles(Rectangle r1, Rectangle r2) {
+        float r1CenterX = (r1.minX + r1.maxX) / 2;
+        float r1CenterY = (r1.minY + r1.maxY) / 2;
+        float r2CenterX = (r2.minX + r2.maxX) / 2;
+        float r2CenterY = (r2.minY + r2.maxY) / 2;
+
+        return (float) Math.sqrt(Math.pow(r1CenterX - r2CenterX, 2) + Math.pow(r1CenterY - r2CenterY, 2));
+    }
+
+    // Method to print the structure of the RTree
+    public static void main(String[] args) {
+        // Step 1: Create a new RTree
+        RTree rTree = new RTree();
+
+        // Step 2: Insert rectangles into the tree
+        System.out.println("Inserting rectangles...");
+        rTree.insert(new Rectangle(0, 10, 0, 10), "Rectangle 1");
+        rTree.insert(new Rectangle(5, 15, 5, 15), "Rectangle 2");
+        rTree.insert(new Rectangle(10, 20, 10, 20), "Rectangle 3");
+        rTree.insert(new Rectangle(20, 30, 20, 30), "Rectangle 4");
+        rTree.insert(new Rectangle(15, 25, 15, 25), "Rectangle 5");
+        rTree.insert(new Rectangle(25, 35, 25, 35), "Rectangle 6");
+
+        // Step 3: Print the structure of the RTree
+        printRTreeStructure(rTree);
+
+        // Step 4: Perform a search query (find all rectangles within a given region)
+        System.out.println("\nSearch Query: Finding rectangles within region (5, 5, 25, 25)...");
+        Rectangle querySearch = new Rectangle(5, 25, 5, 25); // Search region
+        List<Entry> searchResults = rTree.search(querySearch);
+        System.out.println("Found rectangles in search query:");
+        for (Entry entry : searchResults) {
+            System.out.println("  " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+        }
+
+        // Step 5: Perform a nearest neighbor search
+        System.out.println("\nNearest Neighbor Search: Finding nearest rectangle to (12, 12)...");
+        Rectangle queryNN = new Rectangle(12, 12, 12, 12); // Point near Rectangle 2
+        Entry nearestEntry = rTree.findNearestNeighbor(queryNN);
+        System.out.println("Nearest neighbor: " + nearestEntry.nodeOrData);
+
+        // Step 6: Insert more rectangles to trigger node splits
+        System.out.println("\nInserting more rectangles to trigger node splits...");
+        rTree.insert(new Rectangle(30, 40, 30, 40), "Rectangle 7");
+        rTree.insert(new Rectangle(40, 50, 40, 50), "Rectangle 8");
+        rTree.insert(new Rectangle(50, 60, 50, 60), "Rectangle 9");
+
+        // Step 7: Print the updated structure of the RTree
+        printRTreeStructure(rTree);
+    }
+
+    // Method to print the structure of the RTree (root and child nodes)
+    public static void printRTreeStructure(RTree rTree) {
+        System.out.println("\nPrinting RTree structure:");
+        RTreeNode root = rTree.root;
+
+        // Print the MBR of the root node
+        System.out.println("Root MBR: " + (root.getMBR() != null ? root.getMBR() : "null"));
+
+        // Print the MBRs of child nodes (entries)
+        System.out.println("Entries in the root node:");
+        for (Entry entry : root.getEntries()) {
+            if (entry.nodeOrData instanceof RTreeNode) {
+                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                System.out.println("  Child Node MBR: " + (childNode.getMBR() != null ? childNode.getMBR() : "null"));
+                System.out.println("  Number of entries in child node: " + childNode.getEntries().size());
+            } else {
+                // If it's not a node, it's data.
+                System.out.println("  Data: " + entry.nodeOrData + " with MBR: " + entry.getMBR());
+            }
+        }
+    }
+}
