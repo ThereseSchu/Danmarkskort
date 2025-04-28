@@ -21,7 +21,6 @@ public class Model {
     private Parser parser;
     private File outputFile; //The output .obj file
     private int numberOfTilesX, numberOfTilesY;
-    private Tilegrid tilegrid;
     private Search search;
     private List<Road> latestRoute;
 
@@ -63,14 +62,13 @@ public class Model {
         //endregion
         //KDTree sjov starter her tihi -T
         System.out.println("Starting on KDTree");
-        initializeKDTree();
         //Converts into tilegrid if we haven't loaded a tilegrid in via OBJ
         System.out.println("Starting on tilegrid!");
         int tileSize = 11;
         float[] tileGridBounds = getMinMaxCoords();
         Tile[][] tileGrid = initializeTileGrid(tileGridBounds[0], tileGridBounds[1], tileGridBounds[2], tileGridBounds[3], tileSize);
 
-        tilegrid = new Tilegrid(tileGrid, tileGridBounds, tileSize, numberOfTilesX, numberOfTilesY);
+        //tilegrid = new Tilegrid(tileGrid, tileGridBounds, tileSize, numberOfTilesX, numberOfTilesY);
         System.out.println("Finished creating Tilegrid!");
         //endregion
 
@@ -359,7 +357,7 @@ public class Model {
         }
         System.exit(0);
     }
-
+/*
     ///Creates a POI and stores it into its given Tile
     public POI createPOI(float localX, float localY, String name) {
         Tile tile = tilegrid.getTileFromXY(localX, localY);
@@ -368,6 +366,8 @@ public class Model {
         tile.addPOI(POI);
         return POI;
     }
+
+ */
 
     /**
      * Starts a search from {@code startNode} to {@code endNode}
