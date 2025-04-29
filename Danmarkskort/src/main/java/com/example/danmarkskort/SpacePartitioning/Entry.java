@@ -1,20 +1,16 @@
 package com.example.danmarkskort.SpacePartitioning;
 
 import com.example.danmarkskort.MapObjects.*;
-import javafx.scene.canvas.GraphicsContext;
-
-import java.util.HashSet;
-import java.util.Set;
 
 public class Entry {
     public Rectangle mBR;
-    private MapObject nodeOrData;
+    private MapObject childOrData;
     public boolean isLeafEntry;
     private RTreeNode parent;
 
     public Entry(Rectangle mBR, MapObject nodeOrData, boolean isLeafEntry) {
         this.mBR = mBR;
-        this.nodeOrData = nodeOrData; //Node er child???
+        this.childOrData = nodeOrData; //Node er child???
         this.isLeafEntry = isLeafEntry;
     /*
         Set<MapObject> predefinedRelations, motorway, trunk, primary, secondary, tertiary, unclassified, residential, defaultRoad, buildings, area, coastline;
@@ -196,8 +192,8 @@ public class Entry {
         return mBR;
     }
 
-    public MapObject getNodeOrData() {
-        return nodeOrData;
+    public MapObject getChildOrData() {
+        return childOrData;
     }
 
     public void setParentNode(RTreeNode parentNode) {

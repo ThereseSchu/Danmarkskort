@@ -41,7 +41,7 @@ public class RTree {
             float enlargement = e.getMBR().sizeOfCombined(entry.getMBR());
             if (enlargement < minEnlargement) {
                 minEnlargement = enlargement;
-                best = (RTreeNode) e.getNodeOrData();
+                best = (RTreeNode) e.getChildOrData();
             }
         }
         return chooseLeaf(best, entry);
@@ -134,7 +134,7 @@ public class RTree {
             Iterator<Entry> iterator = parent.getEntries().iterator();
             while (iterator.hasNext()) {
                 Entry entry = iterator.next();
-                if (entry.getNodeOrData() == node) {
+                if (entry.getChildOrData() == node) {
                     iterator.remove();
                     break;
                 }
@@ -181,7 +181,7 @@ public class RTree {
         } else {
             // If it's not a leaf node, check the children
             for (Entry entry : node.getEntries()) {
-                RTreeNode childNode = (RTreeNode) entry.getNodeOrData();
+                RTreeNode childNode = (RTreeNode) entry.getChildOrData();
                 if (childNode.getMBR().isIntersecting(query)) {
                     search(childNode, query, results);  // Recurse into the child node if it intersects
                 }
@@ -208,7 +208,7 @@ public class RTree {
         } else {
             // If it's not a leaf node, check the children
             for (Entry entry : node.getEntries()) {
-                RTreeNode childNode = (RTreeNode) entry.getNodeOrData();
+                RTreeNode childNode = (RTreeNode) entry.getChildOrData();
                 // Calculate the minimum distance from the query rectangle to the node's MBR (bounding box)
                 float distance = distanceBetweenRectangles(query, childNode.getMBR());
                 if (distance < bestDistance) {
@@ -231,7 +231,12 @@ public class RTree {
     }
 
     public void drawInView(GraphicsContext graphicsContext, float[] viewport, int levelOfDetail) {
-
+        visibleObjects = search(new Rectangle(viewport));
+        for (Entry entry : visibleObjects) {
+            if (entry.isLeafEntry()) {
+                entry.getChildOrData().draw(graphicsContext, levelOfDetail);
+            }
+        }
     }
 
 
