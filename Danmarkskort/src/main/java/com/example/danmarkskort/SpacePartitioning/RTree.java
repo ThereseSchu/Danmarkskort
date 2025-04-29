@@ -1,7 +1,6 @@
 package com.example.danmarkskort.SpacePartitioning;
 
 import com.example.danmarkskort.MapObjects.MapObject;
-import com.example.danmarkskort.MapObjects.Tile;
 import javafx.scene.canvas.GraphicsContext;
 
 import java.util.ArrayList;
@@ -18,14 +17,14 @@ public class RTree {
         this.root = new RTreeNode(true);
     }
 
-    public void insert(Rectangle rect, Object data) {
+    public void insert(Rectangle rect, MapObject data) {
         Entry newEntry = new Entry(rect, data, true);
         RTreeNode leaf = chooseLeaf(root, newEntry);
 
-        //newEntry.setParentNode(leaf);  // Optionally track parent node for tracing
-        leaf.entries.add(newEntry);
+        newEntry.setParentNode(leaf); //Har vi brug for dette?
+        leaf.getEntries().add(newEntry);
 
-        if (leaf.entries.size() > maxEntries) {
+        if (leaf.getEntries().size() > maxEntries) {
             splitNode(leaf);
         }
     }
@@ -38,11 +37,11 @@ public class RTree {
         RTreeNode best = null;
         float minEnlargement = Float.MAX_VALUE;
 
-        for (Entry e : root.entries) {
+        for (Entry e : root.getEntries()) {
             float enlargement = e.getMBR().sizeOfCombined(entry.getMBR());
             if (enlargement < minEnlargement) {
                 minEnlargement = enlargement;
-                best = (RTreeNode) e.nodeOrData;
+                best = (RTreeNode) e.getNodeOrData();
             }
         }
         return chooseLeaf(best, entry);
@@ -52,111 +51,115 @@ public class RTree {
         List<Entry> allEntries = new ArrayList<>(node.getEntries());
         node.getEntries().clear();
 
-        // 1. Find the two worst entries (seed pair)
-        Entry seed1 = null, seed2 = null;
+        //Finds the two worst entries (the ones with the most waste!)
+        Entry worstEntryOne = null, worstEntryTwo = null;
         float maxWaste = -1;
 
         for (int i = 0; i < allEntries.size(); i++) {
             for (int j = i + 1; j < allEntries.size(); j++) {
-                Entry e1 = allEntries.get(i);
-                Entry e2 = allEntries.get(j);
-                Rectangle combined = e1.getMBR().combine(e1.getMBR(), e2.getMBR());
-                float waste = combined.calcArea() - e1.getMBR().calcArea() - e2.getMBR().calcArea();
+                Entry entryOne = allEntries.get(i);
+                Entry entryTwo = allEntries.get(j);
+                Rectangle combined = entryOne.getMBR().combine(entryOne.getMBR(), entryTwo.getMBR());
+                float waste = combined.calcArea() - entryOne.getMBR().calcArea() - entryTwo.getMBR().calcArea();
 
                 if (waste > maxWaste) {
                     maxWaste = waste;
-                    seed1 = e1;
-                    seed2 = e2;
+                    worstEntryOne = entryOne;
+                    worstEntryTwo = entryTwo;
                 }
             }
         }
 
-        // 2. Create new groups
-        RTreeNode group1 = new RTreeNode(node.isLeaf());
-        group1.setParent(node.getParent());
-        RTreeNode group2 = new RTreeNode(node.isLeaf());
-        group2.setParent(node.getParent());
-        group1.entries.add(seed1);
-        group2.entries.add(seed2);
 
-        allEntries.remove(seed1);
-        allEntries.remove(seed2);
+        RTreeNode groupOne = node;  // beholder den gamle node
+        groupOne.getEntries().clear(); //Sletter alle entries i den gamle node så den kan bruges igen :D
 
-        // 3. Distribute remaining entries
+        RTreeNode groupTwo = new RTreeNode(node.isLeaf());
+        groupTwo.setParent(node.getParent());
+
+        groupOne.getEntries().add(worstEntryOne);
+        groupTwo.getEntries().add(worstEntryTwo);
+
+        allEntries.remove(worstEntryOne);
+        allEntries.remove(worstEntryTwo);
+
+        //Distribute remaining entries
         while (!allEntries.isEmpty()) {
-            if (group1.entries.size() + allEntries.size() == minEntries) {
-                group1.entries.addAll(allEntries);
+            //Optimering, hvis de resten af entriesene kan fylde den op til min entries gør den det:)
+            if (groupOne.getEntries().size() + allEntries.size() == minEntries) {
+                groupOne.getEntries().addAll(allEntries);
                 break;
             }
-            if (group2.entries.size() + allEntries.size() == minEntries) {
-                group2.entries.addAll(allEntries);
+            if (groupTwo.getEntries().size() + allEntries.size() == minEntries) {
+                groupTwo.getEntries().addAll(allEntries);
                 break;
             }
 
             Entry next = null;
             float maxDiff = -1;
-            boolean toGroup1 = false;
-
-            for (Entry e : allEntries) {
-                Rectangle r1 = combineGroup(group1, e);
-                Rectangle r2 = combineGroup(group2, e);
-                float diff = Math.abs(r1.calcArea() - r2.calcArea());
+            boolean toGroupOne = false;
+            //Ellers kigger vi gennem alle entries
+            for (Entry entry : allEntries) {
+                Rectangle rectangleOne = combineGroup(groupOne, entry);
+                Rectangle rectangleTwo = combineGroup(groupTwo, entry);
+                float diff = Math.abs(rectangleOne.calcArea() - rectangleTwo.calcArea());
 
                 if (diff > maxDiff) {
                     maxDiff = diff;
-                    next = e;
-                    toGroup1 = r1.calcArea() < r2.calcArea();
+                    next = entry;
+                    toGroupOne = rectangleOne.calcArea() < rectangleTwo.calcArea(); //Finder ud af hvor entrien skal være for at få MBR
                 }
             }
 
-            if (toGroup1) {
-                group1.entries.add(next);
+            if (toGroupOne) {
+                groupOne.getEntries().add(next);
             } else {
-                group2.entries.add(next);
+                groupTwo.getEntries().add(next);
             }
             allEntries.remove(next);
         }
 
-        // 4. Replace node – handle root split
+        //Replace node – handle root split
         if (node == root) {
             RTreeNode newRoot = new RTreeNode(false);
-            newRoot.entries.add(new Entry(group1.getMBR(), group1, false));
-            newRoot.entries.add(new Entry(group2.getMBR(), group2, false));
-            group1.setParent(newRoot);
-            group2.setParent(newRoot);
+            newRoot.getEntries().add(new Entry(groupOne.getMBR(), groupOne, false));
+            newRoot.getEntries().add(new Entry(groupTwo.getMBR(), groupTwo, false));
+            groupOne.setParent(newRoot);
+            groupTwo.setParent(newRoot);
             this.root = newRoot;
         } else {
             RTreeNode parent = node.getParent();
 
-            // Safely remove the old entry from the parent
-            Iterator<Entry> iterator = parent.entries.iterator();
+            //fjerner det gamle entry hos forælderen med en iterator så vi ikke får fejl:)
+            Iterator<Entry> iterator = parent.getEntries().iterator();
             while (iterator.hasNext()) {
-                Entry e = iterator.next();
-                if (e.nodeOrData == node) {
+                Entry entry = iterator.next();
+                if (entry.getNodeOrData() == node) {
                     iterator.remove();
                     break;
                 }
             }
 
-            Entry entry1 = new Entry(group1.getMBR(), group1, node.isLeaf());
-            Entry entry2 = new Entry(group2.getMBR(), group2, node.isLeaf());
+            Entry entryOne = new Entry(groupOne.getMBR(), groupOne, node.isLeaf());
+            Entry entryTwo = new Entry(groupTwo.getMBR(), groupTwo, node.isLeaf());
 
-            group1.setParent(parent);
-            group2.setParent(parent);
+            groupOne.setParent(parent);
+            groupTwo.setParent(parent);
 
-            parent.entries.add(entry1);
-            parent.entries.add(entry2);
+            parent.getEntries().add(entryOne);
+            parent.getEntries().add(entryTwo);
 
-            if (parent.entries.size() > maxEntries) {
+            //Hvis dette forårsager at parents overgår sine entries:
+            if (parent.getEntries().size() > maxEntries) {
                 splitNode(parent);  // recursively split upwards
             }
         }
     }
 
     private Rectangle combineGroup(RTreeNode group, Entry e) {
-        Rectangle mbr = group.entries.getFirst().getMBR();
-        for (int i = 1; i < group.entries.size(); i++) {
-            mbr = mbr.combine(mbr, group.entries.get(i).getMBR());
+        Rectangle mbr = group.getEntries().getFirst().getMBR();
+        for (int i = 1; i < group.getEntries().size(); i++) {
+            mbr = mbr.combine(mbr, group.getEntries().get(i).getMBR());
         }
         return mbr.combine(mbr, e.getMBR());
     }
@@ -178,7 +181,7 @@ public class RTree {
         } else {
             // If it's not a leaf node, check the children
             for (Entry entry : node.getEntries()) {
-                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                RTreeNode childNode = (RTreeNode) entry.getNodeOrData();
                 if (childNode.getMBR().isIntersecting(query)) {
                     search(childNode, query, results);  // Recurse into the child node if it intersects
                 }
@@ -205,7 +208,7 @@ public class RTree {
         } else {
             // If it's not a leaf node, check the children
             for (Entry entry : node.getEntries()) {
-                RTreeNode childNode = (RTreeNode) entry.nodeOrData;
+                RTreeNode childNode = (RTreeNode) entry.getNodeOrData();
                 // Calculate the minimum distance from the query rectangle to the node's MBR (bounding box)
                 float distance = distanceBetweenRectangles(query, childNode.getMBR());
                 if (distance < bestDistance) {
@@ -226,6 +229,12 @@ public class RTree {
 
         return (float) Math.sqrt(Math.pow(aCenterX - bCenterX, 2) + Math.pow(aCenterY - bCenterY, 2));
     }
+
+    public void drawInView(GraphicsContext graphicsContext, float[] viewport, int levelOfDetail) {
+
+    }
+
+
     /*
     public void drawVisibleTiles(GraphicsContext graphicsContext, float[] viewport, int levelOfDetail) {
         if (levelOfDetail < 1) zoomedOutTile.draw(graphicsContext, levelOfDetail);

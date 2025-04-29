@@ -1,12 +1,15 @@
 package com.example.danmarkskort.SpacePartitioning;
 
+import com.example.danmarkskort.MapObjects.MapObject;
+import javafx.scene.canvas.GraphicsContext;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class RTreeNode {
-    public List<Entry> entries = new ArrayList<>();
+public class RTreeNode implements MapObject {
+    private List<Entry> entries = new ArrayList<>();
     public boolean isLeaf;
-    RTreeNode parent;
+    private RTreeNode parent;
 
     public RTreeNode(boolean isLeaf) {
         this.isLeaf = isLeaf;
@@ -40,5 +43,15 @@ public class RTreeNode {
 
     public List<Entry> getEntries() {
         return entries;
+    }
+
+    @Override
+    public void draw(GraphicsContext graphicsContext) {
+        //Idk
+    }
+
+    @Override
+    public float[] getBoundingBox() {
+        return this.getMBR().getBoundingBox();
     }
 }

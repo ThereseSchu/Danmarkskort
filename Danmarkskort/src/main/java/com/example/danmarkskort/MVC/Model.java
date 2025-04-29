@@ -67,7 +67,6 @@ public class Model {
         System.out.println("Starting on RTree!");
         this.rTree = new RTree();
         initializeRTree();
-
         System.out.println("Finished creating RTree!");
         //endregion
         //region Tilegrid
@@ -485,6 +484,9 @@ public class Model {
         for (Polygon polygon : parser.getPolygons().valueCollection()) {
             rTree.insert(new Rectangle(polygon.getBoundingBox()), polygon);
         }
+
+
+
     }
 
     /// @return the minimum x and y coordinate and the maximum. Used for splitting that box into tiles}

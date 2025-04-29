@@ -3,6 +3,7 @@ package com.example.danmarkskort.MVC;
 import com.example.danmarkskort.MapObjects.MapObject;
 import com.example.danmarkskort.MapObjects.Tile;
 import com.example.danmarkskort.MapObjects.Tilegrid;
+import com.example.danmarkskort.SpacePartitioning.RTree;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Point2D;
 import javafx.scene.Scene;
@@ -31,6 +32,7 @@ public class View {
     private final Stage stage;
     private boolean firstTimeDrawingMap;
     private Tilegrid tilegrid;
+    private RTree rTree;
     ///Extra objects outside the grid that are included in draw method. Objects are added in {@link #addObjectToDraw(MapObject)}
     private Set<MapObject> extraDrawObjects;
     //endregion
@@ -111,10 +113,20 @@ public class View {
         graphicsContext.setTransform(trans);
         graphicsContext.setLineWidth(1/Math.sqrt(graphicsContext.getTransform().determinant()));
 
-        //Draws map. Only draws tiles that are in view
+        /*Draws map. Only draws tiles that are in view
         if (tilegrid != null) {
             try {
                 tilegrid.drawVisibleTiles(graphicsContext, getViewport(), getLOD());
+            } catch (NonInvertibleTransformException e) {
+                System.out.println("Error getting viewport! Error: " + e.getMessage());
+            }
+        }
+         */
+
+        //Draws map. Only draws tiles that are in view
+        if (rTree != null) {
+            try {
+                rTree.drawInView(graphicsContext, getViewport(), getLOD());
             } catch (NonInvertibleTransformException e) {
                 System.out.println("Error getting viewport! Error: " + e.getMessage());
             }

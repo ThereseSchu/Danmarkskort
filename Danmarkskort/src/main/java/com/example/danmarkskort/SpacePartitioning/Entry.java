@@ -8,12 +8,13 @@ import java.util.Set;
 
 public class Entry {
     public Rectangle mBR;
-    public Object nodeOrData;
+    private MapObject nodeOrData;
     public boolean isLeafEntry;
+    private RTreeNode parent;
 
-    public Entry(Rectangle mBR, Object nodeOrData, boolean isLeafEntry) {
+    public Entry(Rectangle mBR, MapObject nodeOrData, boolean isLeafEntry) {
         this.mBR = mBR;
-        this.nodeOrData = nodeOrData;
+        this.nodeOrData = nodeOrData; //Node er child???
         this.isLeafEntry = isLeafEntry;
     /*
         Set<MapObject> predefinedRelations, motorway, trunk, primary, secondary, tertiary, unclassified, residential, defaultRoad, buildings, area, coastline;
@@ -195,7 +196,11 @@ public class Entry {
         return mBR;
     }
 
-    public void setParentNode(RTreeNode parentNode) { //Dette giver da ikke mening
-        this.nodeOrData = parentNode;
+    public MapObject getNodeOrData() {
+        return nodeOrData;
+    }
+
+    public void setParentNode(RTreeNode parentNode) {
+        this.parent = parentNode;
     }
 }
