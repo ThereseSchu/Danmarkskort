@@ -234,7 +234,7 @@ public class RTree {
         visibleObjects = search(new Rectangle(viewport));
         for (Entry entry : visibleObjects) {
             if (entry.isLeafEntry()) {
-                entry.getChildOrData().draw(graphicsContext, levelOfDetail);
+                //entry.draw(graphicsContext, levelOfDetail);
             }
         }
     }
@@ -318,4 +318,8 @@ public class RTree {
     }
 
  */
+    public RTreeNode getRoot() {
+        return this.root;
+    }
+
 }

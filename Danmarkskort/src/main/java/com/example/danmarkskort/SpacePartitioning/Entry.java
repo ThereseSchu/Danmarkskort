@@ -1,6 +1,10 @@
 package com.example.danmarkskort.SpacePartitioning;
 
 import com.example.danmarkskort.MapObjects.*;
+import javafx.scene.canvas.GraphicsContext;
+
+import java.util.HashSet;
+import java.util.Set;
 
 public class Entry {
     public Rectangle mBR;
@@ -12,7 +16,7 @@ public class Entry {
         this.mBR = mBR;
         this.childOrData = nodeOrData; //Node er child???
         this.isLeafEntry = isLeafEntry;
-    /*
+
         Set<MapObject> predefinedRelations, motorway, trunk, primary, secondary, tertiary, unclassified, residential, defaultRoad, buildings, area, coastline;
         Set<Node> nodes;
         Set<Road> roads;
@@ -35,10 +39,8 @@ public class Entry {
         POIs = new HashSet<>();
         roads = new HashSet<>();
         //endregion
-
-     */
     }
-/*
+    /*
     public void draw(GraphicsContext graphicsContext, int levelOfDetail) {
         //Tegner tilet
         //graphicsContext.setStroke(Color.DARKORANGE);

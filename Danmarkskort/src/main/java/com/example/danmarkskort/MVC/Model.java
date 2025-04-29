@@ -4,6 +4,7 @@ import com.example.danmarkskort.Exceptions.ParserSavingException;
 import com.example.danmarkskort.MapObjects.*;
 import com.example.danmarkskort.Parser;
 import com.example.danmarkskort.Searching.Search;
+import com.example.danmarkskort.SpacePartitioning.Entry;
 import com.example.danmarkskort.SpacePartitioning.RTree;
 import com.example.danmarkskort.SpacePartitioning.Rectangle;
 import gnu.trove.map.hash.TLongObjectHashMap;
@@ -472,20 +473,25 @@ public class Model {
     }
 
     private void initializeRTree() {
-        //Adds nodes to the RTree:
-        for (Node node : parser.getNodes().valueCollection()) {
-            rTree.insert(new Rectangle(node.getBoundingBox()), node);
-        }
-        //Adds roads to RTree;
-        for (Road road : parser.getRoads()) {
-            rTree.insert(new Rectangle(road.getBoundingBox()), road);
-        }
+
         //Adds polygons to RTree;
         for (Polygon polygon : parser.getPolygons().valueCollection()) {
             rTree.insert(new Rectangle(polygon.getBoundingBox()), polygon);
         }
 
+        //Adds roads to RTree;
+        for (Road road : parser.getRoads()) {
+            rTree.insert(new Rectangle(road.getBoundingBox()), road);
+        }
 
+        //Adds nodes to the RTree:
+        for (Node node : parser.getNodes().valueCollection()) {
+            rTree.insert(new Rectangle(node.getBoundingBox()), node);
+        }
+        
+        //VI SKAL INITIALISERE NASTY ASS drawing methods (den her bliver GRUM - Therese)
+        List<Entry> allEntries = rTree.search(rTree.getRoot().getMBR());
+        System.out.println("der er så meget shit: " + allEntries.size());
 
     }
 
