@@ -50,9 +50,9 @@ public class Tilegrid implements Serializable {
 
             //Then we go through each tile and draw their different roads/buildings given the levelOfDetail
             for (Tile tile : visibleTiles) {
-                for(Node node : tile.getNodesInTile()){
-                    node.draw(graphicsContext); //ÆNDRET HER!!!!
-                }
+               // for(Node node : tile.getNodesInTile()){
+                    //node.draw(graphicsContext); //ÆNDRET HER!!!!
+               // }
                 if (tile.isEmpty()) continue;
                 drawLOD1(tile, graphicsContext);
                 if (levelOfDetail > 1) {

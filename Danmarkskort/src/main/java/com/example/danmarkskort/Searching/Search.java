@@ -22,6 +22,9 @@ public class Search {
 
     public Search(Collection<Node> nodes) {
         assert !nodes.isEmpty();
+        if(nodes.isEmpty()){
+            System.out.println("No nodes found!");
+        }
     }
 
     /// Start a route from the Node {@code from} to the Node {@code to}.
@@ -31,25 +34,27 @@ public class Search {
         endNode = to;
         assert startNode != null && endNode != null;
 
-        startNode.setPartOfRoute(true);
+        startNode.setPartOfRoute(true); //sætter den pågældende node til at være en del af route (inde i Node)
         endNode.setPartOfRoute(true);
 
-        startNode.setDistanceTo(0);
+        startNode.setDistanceTo(0); //relaxer startnode til 0
         findPath();
     }
 
     private void findPath() {
         priorityQueue = new java.util.PriorityQueue<>();
-        cameFrom = new HashMap<>();
+        cameFrom = new HashMap<>(); //Maps every node to the previous node in the path
 
         priorityQueue.add(startNode);
         while (!priorityQueue.isEmpty()) {
-            Node currentNode = priorityQueue.poll();
+            Node currentNode = priorityQueue.poll(); //retrieves the node with the lowest distanceTo
             if (currentNode == endNode) { //Reached endNode
                 System.out.println("Reached EndNode!");
                 foundRoute = true;
-                break;
+                break; //stop when the endNode is reached
             }
+
+            //this loop runs through all the edges (roads) in the connected to the node, and relaxes them.
             for (Road road : currentNode.getEdges()) {
                 relax(road, road.getStartOrEndNodeFromRoad(currentNode));
             }
@@ -65,7 +70,7 @@ public class Search {
     /// Relaxes the edge. {@code currentNode} HAS to be either the roads start- or endNode, otherwise an error will be thrown.
     private void relax(Road road, Node currentNode) {
         double newDistanceTo = currentNode.getDistanceTo() + road.getWeight();
-        Node nextNode = road.getOppositeNode(currentNode);
+        Node nextNode = road.getOppositeNode(currentNode); //returnerer endnode hvis node er første node i road, og omvendt
         if (nextNode.getDistanceTo() > newDistanceTo) {
             nextNode.setDistanceTo(newDistanceTo);
             cameFrom.put(nextNode, currentNode);
