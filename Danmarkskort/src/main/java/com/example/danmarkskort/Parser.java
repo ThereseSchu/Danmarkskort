@@ -5,15 +5,30 @@ import com.example.danmarkskort.MapObjects.Node;
 import com.example.danmarkskort.MapObjects.Polygon;
 import com.example.danmarkskort.MapObjects.Road;
 
-import javax.xml.stream.*;
-import java.io.*;
-import java.util.*;
-import java.util.zip.ZipEntry;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileReader;
+import java.io.InputStreamReader;
+import java.io.IOException;
+import java.io.Serial;
+import java.io.Serializable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipInputStream;
 
-import gnu.trove.map.TLongIntMap;
-import gnu.trove.map.hash.TLongIntHashMap;
 import gnu.trove.map.hash.TLongObjectHashMap;
+
+import javax.xml.stream.FactoryConfigurationError;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 
 public class Parser implements Serializable {
     @Serial private static final long serialVersionUID = 8838055424703291984L;
@@ -22,12 +37,11 @@ public class Parser implements Serializable {
     private transient TLongObjectHashMap<Node> id2Node; //map for storing a Node and the id used to refer to it
     private transient TLongObjectHashMap<Road> id2Road;
     private transient TLongObjectHashMap<Polygon> id2Polygon;
-    private transient Set<Road> roads;
+    private transient Set<Road> roads; //Used when loading standard file
+    private transient Set<Polygon> polygons; //Used when loading standard file
     private final File file; //The file that's loaded in
     ///\[0] = minLat <br> \[1] = minLong <br> \[2] = maxLat <br> \[3] = maxLong
     private final double[] bounds;
-    private final Set<Road> significantHighways;
-    private final Set<Node> addressNodes;
 
     private int failedWays;
     private int failedRelations;
@@ -43,12 +57,9 @@ public class Parser implements Serializable {
     public Parser(File file) throws NullPointerException, IOException, XMLStreamException, FactoryConfigurationError {
         this.file = file;
         id2Node = new TLongObjectHashMap<>(66_289_558);
-        //id2Node = new HashMap<>(49_721_049);
         id2Road = new TLongObjectHashMap<>(2_214_235);
         id2Polygon = new TLongObjectHashMap<>(6_168_995);
         bounds = new double[4];
-        significantHighways = new HashSet<>();
-        addressNodes = new HashSet<>();
 
         failedWays = 0; failedNodes = 0; failedRelations = 0; outOfBoundsNodes = 0;
 
@@ -157,7 +168,6 @@ public class Parser implements Serializable {
             id2Node.put(id, new Node(lat, lon)); //Instantiates a new node (node containing no child-elements)
         } else {
             Node complexNode = new Node(lat, lon, city, houseNumber, postcode, street);
-            addressNodes.add(complexNode);
             id2Node.put(id, complexNode);
         }
     }
@@ -184,8 +194,7 @@ public class Parser implements Serializable {
                 else if (input.getLocalName().equals("tag")) {
                     String key = input.getAttributeValue(null, "k");
                     String val = input.getAttributeValue(null, "v");
-                    if (key == null || val == null) continue; //If k or v are null we skip the element
-                    else if (key.equals("amenity") || key.equals("building") || key.equals("surface")) {
+                    if (key.equals("amenity") || key.equals("building") || key.equals("surface")) {
                         type = key;
                     }
                     else if (key.equals("landuse") || key.equals("leisure") || key.equals("natural") || key.equals("route")) {
@@ -265,7 +274,7 @@ public class Parser implements Serializable {
             if (nextInput == XMLStreamConstants.END_ELEMENT && input.getLocalName().equals("way")) {
                 if (road) id2Road.put(wayID, parseRoad(nodesInWay, tagsKeyToValue));
                 else if (building) id2Polygon.put(wayID, parsePolygon(nodesInWay, tagsKeyToValue));
-                else if (isCycle) id2Polygon.put(wayID, parsePolygon(nodesInWay, tagsKeyToValue)); //If a cycle but no "highway" tag, its very likely a building
+                else if (isCycle) id2Polygon.put(wayID, parsePolygon(nodesInWay, tagsKeyToValue)); //If it's a cycle with no "highway" tag, it's very likely a building
                 else id2Road.put(wayID, parseRoad(nodesInWay, tagsKeyToValue)); //If we don't register if building or road, we parse as road (Lot of roads don't have "Highway" tags)
                 return; //Returns out se we don't keep looping through OSM file
             }
@@ -341,8 +350,6 @@ public class Parser implements Serializable {
             }
         }
 
-
-
         //Instantierer en ny Road en road og tager stilling til om den har en maxSpeed eller ej.
         Road road;
         if (hasMaxSpeed) road = new Road(nodes, foot, bicycle, drivable, maxSpeed, roadType, roadName);
@@ -368,7 +375,7 @@ public class Parser implements Serializable {
             List<Node> currentRoad = new ArrayList<>();
 
             //Runs through every node, checks if intersection, and makes a road on every intersection. Road 'ABCDE' therefore becomes 'ABC' & 'CDE' if 'C' is an intersection
-            currentRoad.add(nodes.getFirst()); //Adds first node to avoid edgecase where start node is an intersection
+            currentRoad.add(nodes.getFirst()); //Adds first node to avoid edge-case where start node is an intersection
             for (int i = 1; i < nodes.size(); i++) {
                 Node node = nodes.get(i);
                 currentRoad.add(node);
@@ -376,8 +383,8 @@ public class Parser implements Serializable {
                 if (node.isIntersection() || i == nodes.size() - 1) {
                     //We hit an intersection, or the end, so we make a road
                     Road newRoad;
-                    if (road.hasMaxSpeed()) newRoad = new Road(new ArrayList<>(currentRoad), road.isWalkable(), road.isBicycle(), road.isDrivable(), road.getMaxSpeed(), road.getType(), road.getRoadName());
-                    else newRoad = new Road(new ArrayList<>(currentRoad), road.isWalkable(), road.isBicycle(), road.isDrivable(), road.getType(), road.getRoadName());
+                    if (road.hasMaxSpeed()) newRoad = new Road(new ArrayList<>(currentRoad), road.isWalkable(), road.isBicycle(), road.isDriveable(), road.getMaxSpeed(), road.getType(), road.getRoadName());
+                    else newRoad = new Road(new ArrayList<>(currentRoad), road.isWalkable(), road.isBicycle(), road.isDriveable(), road.getType(), road.getRoadName());
 
                     for (Node roadNode : newRoad.getNodes()) {
                         roadNode.addEdge(newRoad);
@@ -408,11 +415,18 @@ public class Parser implements Serializable {
     public File getFile() { return file; }
     public TLongObjectHashMap<Node> getNodes() { return id2Node; }
     public Set<Road> getRoads() { return roads; }
-    public TLongObjectHashMap<Polygon> getPolygons() { return id2Polygon; }
+    public Collection<Polygon> getPolygons() { if (polygons == null) return id2Polygon.valueCollection(); return polygons; }
     public void setNodes(TLongObjectHashMap<Node> nodes) { id2Node = nodes; }
-    public void setRoads(TLongObjectHashMap<Road> roads) { id2Road = roads; }
-    public void setPolygons(TLongObjectHashMap<Polygon> polygons) { id2Polygon = polygons; }
+    public void setRoads(Set<Road> roads) { this.roads = roads; }
+    public void setPolygons(Set<Polygon> polygons) { this.polygons = polygons; }
     public Set<Node> getAddressNodes() {
+        Set<Node> addressNodes = new HashSet<>();
+        for (Node node : id2Node.valueCollection()) {
+            if (node.getCity() == null) continue;
+            if (node.getHouseNumber() == null) continue;
+            if (node.getStreet() == null) continue;
+            else if (node.getPostcode() != 0) addressNodes.add(node);
+        }
         return addressNodes;
     }
     //endregion
