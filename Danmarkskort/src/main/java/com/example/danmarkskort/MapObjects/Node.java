@@ -77,11 +77,12 @@ public class Node implements Serializable, MapObject, Comparable<Node> {
 
 
     public void draw(GraphicsContext graphicsContext) {
-        if (partOfRoute) {
-            graphicsContext.setStroke(Color.RED);
-            graphicsContext.setLineWidth(0.01);
-            graphicsContext.strokeLine(x, y, x, y);
-        }
+        graphicsContext.setStroke(Color.RED);
+        graphicsContext.setLineWidth(0.01);
+        graphicsContext.strokeLine(x, y, x, y);
+       /* if (partOfRoute) {
+
+        }*/
     }
 
     /**Compares the node given as parameter with this node.
@@ -122,5 +123,6 @@ public class Node implements Serializable, MapObject, Comparable<Node> {
     }
     boolean partOfRoute;
     public void setPartOfRoute(boolean value) { partOfRoute = value; }
+
     //endregion
 }

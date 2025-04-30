@@ -174,7 +174,7 @@ public class View {
     /// Changes the current zoom level to a range from 0 to 4 (needed for the LOD). 0 is minimum amount of details, 4 is maximum
     private int getLOD() {
         double zoomLevel = trans.getMxx();
-        System.out.println(zoomLevel);
+       // System.out.println(zoomLevel);
         if (zoomLevel > 550) return 5;
         if (zoomLevel > 160) return 4;
         if (zoomLevel > 85) return 3;
