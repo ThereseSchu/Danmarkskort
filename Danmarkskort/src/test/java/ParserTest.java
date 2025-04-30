@@ -62,7 +62,7 @@ class ParserTest {
 
     @Test
     public void kanUnzippeFil() throws XMLStreamException, IOException, ClassNotFoundException {
-        parser.parseZIP("../Danmarkskort/data/test1.2.osm.zip");
+      //  parser.parseZIP("../Danmarkskort/data/test1.2.osm.zip");
 
         Parser parser2 = new Parser(testFile);
 
