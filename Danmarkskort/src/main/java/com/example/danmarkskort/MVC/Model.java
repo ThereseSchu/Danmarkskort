@@ -489,10 +489,11 @@ public class Model {
             rTree.insert(new Rectangle(node.getBoundingBox()), node);
         }
         
-        //VI SKAL INITIALISERE NASTY ASS drawing methods (den her bliver GRUM - Therese)
+        /*VI SKAL INITIALISERE NASTY ASS drawing methods (den her bliver GRUM - Therese)
         List<Entry> allEntries = rTree.search(rTree.getRoot().getMBR());
         System.out.println("der er så meget shit: " + allEntries.size());
 
+         */
     }
 
     /// @return the minimum x and y coordinate and the maximum. Used for splitting that box into tiles}
