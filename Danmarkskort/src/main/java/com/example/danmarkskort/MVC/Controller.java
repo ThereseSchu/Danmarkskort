@@ -24,6 +24,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Stage;
 
+import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 
@@ -78,6 +79,8 @@ public class Controller implements Initializable {
     @FXML private Button addToPOIsUI;
     @FXML private Button POIClose;
     @FXML private TextArea addPOIBox;
+    @FXML private Text loadingText;
+    @FXML private ProgressBar progressBar;
 
 
     //endregion
@@ -93,6 +96,8 @@ public class Controller implements Initializable {
 
         listView = new ListView<>();
         autoSuggestResults = new ArrayList<>();
+        loadingText = new Text();
+        progressBar = new ProgressBar();
 
         //region AnimationTimer
         AnimationTimer fpsTimer = new AnimationTimer() {
@@ -128,6 +133,7 @@ public class Controller implements Initializable {
      */
     private void loadFile(File mapFile) {
         model = Model.getInstance(mapFile.getPath(), canvas);
+        setloadingText();
         view.setTilegrid(model.getTilegrid());
     }
 
@@ -187,10 +193,45 @@ public class Controller implements Initializable {
         File standardMapFile = new File("data/StandardMap/parser.obj"); //TODO skal ændres senere
         assert standardMapFile.exists();
 
-        view = new View(view.getStage(), "mapOverlay.fxml");
-        loadFile(standardMapFile);
+        view = new View(view.getStage(), "loading.fxml");
 
-        view.drawMap();
+        
+        loadFile(standardMapFile);
+        setloadingText();
+
+
+        //view = new View(view.getStage(), "mapOverlay.fxml");
+        //view.drawMap();
+    }
+
+    @FXML protected void setloadingText() {
+        int state = model.getLoadingState();
+        switch(state) {
+            case 0:
+                loadingText.setText("deserializing nodes... (1/5)");
+                progressBar.setProgress(0);
+                break;
+            case 1:
+                loadingText.setText("deserializing roads... (2/5)");
+                progressBar.setProgress(20);
+                break;
+            case 2:
+                loadingText.setText("deserializing parser... (3/5)");
+                progressBar.setProgress(40);
+                break;
+            case 3:
+                loadingText.setText("creating tilegrid... (3/5)");
+                progressBar.setProgress(60);
+                break;
+            case 4:
+                loadingText.setText("drawing map... (4/5)");
+                progressBar.setProgress(80);
+                break;
+            default:
+                loadingText.setText("loading...");
+                progressBar.setProgress(0);
+        }
+
     }
 
     ///Disables the list view if we have picked one and then moves the mouse out of the listview

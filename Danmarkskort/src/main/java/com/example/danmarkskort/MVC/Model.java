@@ -30,6 +30,7 @@ public class Model {
     private TrieST trieStreet;
     private Map<String, Node> citiesToNode;
     private int numberOfChunks;
+    private int loadingState; // 0 = loading nodes, 1 = roads,2 = parser, 3 = tilegrid, 4 = drawing map;
     //endregion
 
     //region Constructor(s)
@@ -42,6 +43,7 @@ public class Model {
         file = new File(filePath);
         assert file.exists();
 
+        loadingState = 0;
         numberOfChunks = 8;
 
         //region Parser
@@ -49,6 +51,7 @@ public class Model {
         if (filePath.endsWith(".obj")) {
             try {
                 parseOBJToParser();
+                this.setLoadingState(3);
                 System.out.println("Finished deserializing parser!");
             } catch (Exception e) {
                 System.out.println("Error loading .obj!: " + e.getMessage());
@@ -76,6 +79,7 @@ public class Model {
         Tile[][] tileGrid = initializeTileGrid(tileGridBounds[0], tileGridBounds[1], tileGridBounds[2], tileGridBounds[3], tileSize);
 
         tilegrid = new Tilegrid(tileGrid, tileGridBounds, tileSize, numberOfTilesX, numberOfTilesY);
+        this.setLoadingState(4);
         System.out.println("Finished creating Tilegrid!");
         //endregion
 
@@ -160,6 +164,7 @@ public class Model {
             //Cleanup
             partialResults.clear();
             futures.clear();
+            this.setLoadingState(1);
             System.out.println("- Finished Deserializing nodes!");
             //endregion
         } catch (Exception e) {
@@ -202,6 +207,7 @@ public class Model {
             partialResults.clear();
             futures.clear();
             //endregion
+            this.setLoadingState(2);
             System.out.println("- Finished Deserializing roads!");
         } catch (Exception e) {
             System.out.println("Error reading Roads! " + e.getMessage());
@@ -788,8 +794,14 @@ public class Model {
     //endregion
 
     //region Getters and setters
+    public int getLoadingState() {
+        return loadingState;
+    }
     public Tilegrid getTilegrid() { return tilegrid; }
     public List<Road> getLatestRoute() { return latestRoute; }
     public void setLatestRoute(List<Road> route) { latestRoute = route; }
+    public void setLoadingState(int state) {
+        this.loadingState = state;
+    }
     //endregion
 }
