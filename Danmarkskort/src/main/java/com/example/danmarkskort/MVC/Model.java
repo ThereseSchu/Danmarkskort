@@ -2,11 +2,13 @@ package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.AddressSearch.TrieST;
 import com.example.danmarkskort.Exceptions.ParserSavingException;
+import com.example.danmarkskort.LoadingBar;
 import com.example.danmarkskort.MapObjects.*;
 import com.example.danmarkskort.Parser;
 import com.example.danmarkskort.Searching.Search;
 import gnu.trove.map.hash.TLongObjectHashMap;
 import gnu.trove.map.hash.TObjectLongHashMap;
+import javafx.application.Platform;
 import javafx.scene.canvas.Canvas;
 
 import java.io.*;
@@ -22,6 +24,7 @@ public class Model {
     private static Model modelInstance;
     private final File file;
     private Parser parser;
+    private LoadingBar loadingBar;
     private int numberOfTilesX, numberOfTilesY;
     private final Tilegrid tilegrid;
     private final Search search;
@@ -30,20 +33,17 @@ public class Model {
     private TrieST trieStreet;
     private Map<String, Node> citiesToNode;
     private int numberOfChunks;
-    private int loadingState; // 0 = loading nodes, 1 = roads,2 = parser, 3 = tilegrid, 4 = drawing map;
-    //endregion
+
 
     //region Constructor(s)
     /** Checks what filetype the filepath parameter is.
      *  Calls {@link #parseOBJToParser()} if it's an OBJ-file, if not, creates a new {@link Parser} class and propagates the responsibility
      */
     public Model(String filePath, Canvas canvas) {
+        loadingBar = LoadingBar.getInstance();
         assert canvas != null;
-
         file = new File(filePath);
         assert file.exists();
-
-        loadingState = 0;
         numberOfChunks = 8;
 
         //region Parser
@@ -51,7 +51,7 @@ public class Model {
         if (filePath.endsWith(".obj")) {
             try {
                 parseOBJToParser();
-                this.setLoadingState(3);
+                loadingBar.setLoadingState(3);
                 System.out.println("Finished deserializing parser!");
             } catch (Exception e) {
                 System.out.println("Error loading .obj!: " + e.getMessage());
@@ -79,7 +79,7 @@ public class Model {
         Tile[][] tileGrid = initializeTileGrid(tileGridBounds[0], tileGridBounds[1], tileGridBounds[2], tileGridBounds[3], tileSize);
 
         tilegrid = new Tilegrid(tileGrid, tileGridBounds, tileSize, numberOfTilesX, numberOfTilesY);
-        this.setLoadingState(4);
+        loadingBar.setLoadingState(4);
         System.out.println("Finished creating Tilegrid!");
         //endregion
 
@@ -87,6 +87,7 @@ public class Model {
 
         search = new Search(parser.getNodes().valueCollection());
         parser = null; //Fjerner reference til parser så den bliver GC'et
+
     }
     //endregion
 
@@ -164,7 +165,7 @@ public class Model {
             //Cleanup
             partialResults.clear();
             futures.clear();
-            this.setLoadingState(1);
+            loadingBar.setLoadingState(1);
             System.out.println("- Finished Deserializing nodes!");
             //endregion
         } catch (Exception e) {
@@ -207,7 +208,7 @@ public class Model {
             partialResults.clear();
             futures.clear();
             //endregion
-            this.setLoadingState(2);
+            loadingBar.setLoadingState(2);
             System.out.println("- Finished Deserializing roads!");
         } catch (Exception e) {
             System.out.println("Error reading Roads! " + e.getMessage());
@@ -794,14 +795,12 @@ public class Model {
     //endregion
 
     //region Getters and setters
-    public int getLoadingState() {
-        return loadingState;
-    }
     public Tilegrid getTilegrid() { return tilegrid; }
     public List<Road> getLatestRoute() { return latestRoute; }
-    public void setLatestRoute(List<Road> route) { latestRoute = route; }
-    public void setLoadingState(int state) {
-        this.loadingState = state;
+
+    public void setLatestRoute(List<Road> route) {
+
     }
+
     //endregion
 }

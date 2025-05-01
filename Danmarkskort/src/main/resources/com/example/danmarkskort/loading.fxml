@@ -18,6 +18,6 @@
          <Glow />
       </effect>
    </ImageView>
-   <Text fx:id="loadingText" strokeType="OUTSIDE" strokeWidth="0.0" text="test" textAlignment="CENTER" wrappingWidth="50.419921875" />
-   <ProgressBar id="progressBar" prefWidth="200.0" progress="0.0" />
+   <Label fx:id="loadingText" text="Loading..." alignment="CENTER" wrapText="true" prefWidth="200" />
+   <ProgressBar fx:id="progressBar" prefWidth="200.0" progress="0.0" />
 </VBox>

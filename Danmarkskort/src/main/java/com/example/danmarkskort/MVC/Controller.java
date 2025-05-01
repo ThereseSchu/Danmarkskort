@@ -1,12 +1,15 @@
 package com.example.danmarkskort.MVC;
 
+import com.example.danmarkskort.LoadingBar;
 import com.example.danmarkskort.MapObjects.Node;
 import com.example.danmarkskort.MapObjects.*;
 import com.example.danmarkskort.PDFOutput;
 
 import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Point2D;
@@ -24,7 +27,6 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Stage;
 
-import javax.swing.*;
 import java.io.File;
 import java.io.IOException;
 
@@ -41,6 +43,7 @@ public class Controller implements Initializable {
     //region Fields
     private View view;
     private Model model;
+    private LoadingBar loadingBar;
     private double lastX, lastY; //Used to pan
     private boolean panRequest, zoomRequest; //Used by AnimationTimer
     private ScrollEvent scrollEvent; //Used to zoom
@@ -56,7 +59,7 @@ public class Controller implements Initializable {
     List<Node> autoSuggestResults;
 
     private long lastSystemTime; //Used to calculate FPS
-    private int framesThisSec;   //Used to calculate FPS
+    private int framesThisSec;//Used to calculate FPS
 
     //region FXML fields
     @FXML private Canvas canvas;
@@ -96,6 +99,7 @@ public class Controller implements Initializable {
 
         listView = new ListView<>();
         autoSuggestResults = new ArrayList<>();
+        loadingBar = LoadingBar.getInstance();
         loadingText = new Text();
         progressBar = new ProgressBar();
 
@@ -133,7 +137,6 @@ public class Controller implements Initializable {
      */
     private void loadFile(File mapFile) {
         model = Model.getInstance(mapFile.getPath(), canvas);
-        setloadingText();
         view.setTilegrid(model.getTilegrid());
     }
 
@@ -141,6 +144,8 @@ public class Controller implements Initializable {
      *  configures something(???) for an object in the mapOverlay.fxml scene
      */
     @Override public void initialize(URL url, ResourceBundle resourceBundle) {
+        System.out.println("loadingText = " + loadingText);
+        System.out.println("progressBar = " + progressBar);
         listView.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends String> observableValue, String s, String t1) {
@@ -189,49 +194,82 @@ public class Controller implements Initializable {
     }
 
     /// Method runs upon clicking the "Run standard"-button in the start-up scene
-    @FXML protected void standardInputButton() throws IOException {
-        File standardMapFile = new File("data/StandardMap/parser.obj"); //TODO skal ændres senere
+    @FXML
+    protected void standardInputButton() throws IOException {
+        File standardMapFile = new File("data/StandardMap/parser.obj");
         assert standardMapFile.exists();
 
         view = new View(view.getStage(), "loading.fxml");
 
-        
-        loadFile(standardMapFile);
-        setloadingText();
+        LoadingBar loadingBar = LoadingBar.getInstance();
+
+        //Reset
+        loadingBar.setLoadingState(0);
+        loadingBar.setDone(false);
 
 
-        //view = new View(view.getStage(), "mapOverlay.fxml");
-        //view.drawMap();
-    }
+        Task<Void> loadingTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                //loads in another thread
+                new Thread(() -> loadFile(standardMapFile)).start();
 
-    @FXML protected void setloadingText() {
-        int state = model.getLoadingState();
-        switch(state) {
-            case 0:
-                loadingText.setText("deserializing nodes... (1/5)");
-                progressBar.setProgress(0);
-                break;
-            case 1:
-                loadingText.setText("deserializing roads... (2/5)");
-                progressBar.setProgress(20);
-                break;
-            case 2:
-                loadingText.setText("deserializing parser... (3/5)");
-                progressBar.setProgress(40);
-                break;
-            case 3:
-                loadingText.setText("creating tilegrid... (3/5)");
-                progressBar.setProgress(60);
-                break;
-            case 4:
-                loadingText.setText("drawing map... (4/5)");
-                progressBar.setProgress(80);
-                break;
-            default:
-                loadingText.setText("loading...");
-                progressBar.setProgress(0);
-        }
+                int lastState = -1;
+                while (!loadingBar.isDone()) {
+                    int state = loadingBar.getLoadingState();
 
+                    if (state != lastState) {
+                        lastState = state;
+                        System.out.println(state);
+                        switch (state) {
+                            case 0:
+                                updateMessage("deserializing nodes... (1/5)");
+                                updateProgress(0, 5);
+                                break;
+                            case 1:
+                                updateMessage("deserializing roads... (2/5)");
+                                updateProgress(1, 5);
+                                break;
+                            case 2:
+                                updateMessage("deserializing parser... (3/5)");
+                                updateProgress(2, 5);
+                                break;
+                            case 3:
+                                updateMessage("creating tilegrid... (4/5)");
+                                updateProgress(3, 5);
+                                break;
+                            case 4:
+                                updateMessage("drawing map... (5/5)");
+                                updateProgress(4, 5);
+                                break;
+                        }
+                    }
+                    Thread.sleep(100);
+                }
+                // Final state end condition?????
+                updateMessage("done!");
+                updateProgress(5, 5);
+                return null;
+            }
+
+            @Override
+            protected void succeeded() {
+                // Switch to mapOverlay view after successful load
+                try {
+                    view = new View(view.getStage(), "mapOverlay.fxml");
+                    view.drawMap();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+        };
+
+        // Bind UI elements
+        loadingText.textProperty().bind(loadingTask.messageProperty());
+        progressBar.progressProperty().bind(loadingTask.progressProperty());
+
+        // Start task
+        new Thread(loadingTask).start();
     }
 
     ///Disables the list view if we have picked one and then moves the mouse out of the listview

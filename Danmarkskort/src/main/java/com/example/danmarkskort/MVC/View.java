@@ -128,6 +128,7 @@ public class View {
         updateScale();
 
         if (firstTimeDrawingMap) {
+
             System.out.println("Finished first time drawing!");
             firstTimeDrawingMap = false;
         }
@@ -221,5 +222,8 @@ public class View {
     public void setTilegrid(Tilegrid tilegrid) { this.tilegrid = tilegrid; }
     public void setBgColor(Color bgColor) { this.bgColor = bgColor; }
     public void setScaleColor(Color scaleColor) { this.scaleColor = scaleColor; }
+    public Controller getController() {
+        return controller;
+    }
     //endregion
 }
