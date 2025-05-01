@@ -96,6 +96,12 @@ public class Tile implements MapObject, Serializable {
         for (MapObject object : POIs) {
             object.draw(graphicsContext);
         }
+        for(POI poi : POIs) {
+            poi.closestNodeToPOI.draw(graphicsContext);
+        }
+        for(MapObject object: nodes) {
+            object.draw(graphicsContext);
+        }
     }
 
     //region draw-methods
