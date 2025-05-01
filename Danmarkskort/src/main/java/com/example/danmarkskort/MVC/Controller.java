@@ -223,7 +223,7 @@ public class Controller implements Initializable {
                         System.out.println(state);
                         switch (state) {
                             case 0:
-                                updateMessage("deserializing nodes... (1/5)");
+                                updateMessage("deserializing roads... (2/5)");
                                 updateProgress(0, 5);
                                 break;
                             case 1:
