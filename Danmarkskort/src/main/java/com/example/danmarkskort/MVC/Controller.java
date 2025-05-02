@@ -144,8 +144,7 @@ public class Controller implements Initializable {
      *  configures something(???) for an object in the mapOverlay.fxml scene
      */
     @Override public void initialize(URL url, ResourceBundle resourceBundle) {
-        System.out.println("loadingText = " + loadingText);
-        System.out.println("progressBar = " + progressBar);
+        System.out.println("LoadingController initialized");
         listView.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends String> observableValue, String s, String t1) {
@@ -208,6 +207,8 @@ public class Controller implements Initializable {
         loadingBar.setDone(false);
 
 
+
+
         Task<Void> loadingTask = new Task<>() {
             @Override
             protected Void call() throws Exception {
@@ -221,26 +222,32 @@ public class Controller implements Initializable {
                     if (state != lastState) {
                         lastState = state;
                         System.out.println(state);
+                        System.out.println(loadingText.getText());
                         switch (state) {
                             case 0:
-                                updateMessage("deserializing roads... (2/5)");
+                                Platform.runLater(() -> loadingText.setText("deserializing nodes... (1/5)"));
                                 updateProgress(0, 5);
+                                System.out.println(loadingText.getText());
                                 break;
                             case 1:
-                                updateMessage("deserializing roads... (2/5)");
+                                loadingText.setText("deserializing roads... (2/5)");
                                 updateProgress(1, 5);
+                                System.out.println(loadingText.getText());
                                 break;
                             case 2:
-                                updateMessage("deserializing parser... (3/5)");
+                                loadingText.setText("deserializing parser... (3/5)");
                                 updateProgress(2, 5);
+                                System.out.println(loadingText.getText());
                                 break;
                             case 3:
-                                updateMessage("creating tilegrid... (4/5)");
+                                loadingText.setText("creating tilegrid... (4/5)");
                                 updateProgress(3, 5);
+                                System.out.println(loadingText.getText());
                                 break;
                             case 4:
-                                updateMessage("drawing map... (5/5)");
+                                loadingText.setText("drawing map... (5/5)");
                                 updateProgress(4, 5);
+                                System.out.println(loadingText.getText());
                                 break;
                         }
                     }
@@ -265,8 +272,8 @@ public class Controller implements Initializable {
         };
 
         // Bind UI elements
-        loadingText.textProperty().bind(loadingTask.messageProperty());
-        progressBar.progressProperty().bind(loadingTask.progressProperty());
+        //loadingText.textProperty().bind(loadingTask.messageProperty());
+        //progressBar.progressProperty().bind(loadingTask.progressProperty());
 
         // Start task
         new Thread(loadingTask).start();
