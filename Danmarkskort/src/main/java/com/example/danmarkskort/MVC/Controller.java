@@ -144,7 +144,6 @@ public class Controller implements Initializable {
      *  configures something(???) for an object in the mapOverlay.fxml scene
      */
     @Override public void initialize(URL url, ResourceBundle resourceBundle) {
-        System.out.println("LoadingController initialized");
         listView.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends String> observableValue, String s, String t1) {
@@ -209,71 +208,52 @@ public class Controller implements Initializable {
 
 
 
+        // Start loadFile in its own thread
+        new Thread(() -> loadFile(standardMapFile)).start();
+
+// Create a separate Task to monitor and update UI
         Task<Void> loadingTask = new Task<>() {
             @Override
             protected Void call() throws Exception {
-                //loads in another thread
-                new Thread(() -> loadFile(standardMapFile)).start();
-
                 int lastState = -1;
                 while (!loadingBar.isDone()) {
                     int state = loadingBar.getLoadingState();
-
                     if (state != lastState) {
                         lastState = state;
-                        System.out.println(state);
-                        System.out.println(loadingText.getText());
                         switch (state) {
-                            case 0:
-                                Platform.runLater(() -> loadingText.setText("deserializing nodes... (1/5)"));
+                            case 0 -> {
+                                updateMessage("deserializing nodes... (1/5)");
                                 updateProgress(0, 5);
-                                System.out.println(loadingText.getText());
-                                break;
-                            case 1:
-                                loadingText.setText("deserializing roads... (2/5)");
+                            }
+                            case 1 -> {
+                                updateMessage("deserializing roads... (2/5)");
                                 updateProgress(1, 5);
-                                System.out.println(loadingText.getText());
-                                break;
-                            case 2:
-                                loadingText.setText("deserializing parser... (3/5)");
+                            }
+                            case 2 -> {
+                                updateMessage("deserializing parser... (3/5)");
                                 updateProgress(2, 5);
-                                System.out.println(loadingText.getText());
-                                break;
-                            case 3:
-                                loadingText.setText("creating tilegrid... (4/5)");
+                            }
+                            case 3 -> {
+                                updateMessage("creating tilegrid... (4/5)");
                                 updateProgress(3, 5);
-                                System.out.println(loadingText.getText());
-                                break;
-                            case 4:
-                                loadingText.setText("drawing map... (5/5)");
+                            }
+                            case 4 -> {
+                                updateMessage("drawing map... (5/5)");
                                 updateProgress(4, 5);
-                                System.out.println(loadingText.getText());
-                                break;
+                            }
                         }
                     }
                     Thread.sleep(100);
                 }
-                // Final state end condition?????
                 updateMessage("done!");
                 updateProgress(5, 5);
                 return null;
             }
-
-            @Override
-            protected void succeeded() {
-                // Switch to mapOverlay view after successful load
-                try {
-                    view = new View(view.getStage(), "mapOverlay.fxml");
-                    view.drawMap();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            }
         };
 
         // Bind UI elements
-        //loadingText.textProperty().bind(loadingTask.messageProperty());
-        //progressBar.progressProperty().bind(loadingTask.progressProperty());
+        loadingText.textProperty().bind(loadingTask.messageProperty());
+        progressBar.progressProperty().bind(loadingTask.progressProperty());
 
         // Start task
         new Thread(loadingTask).start();
