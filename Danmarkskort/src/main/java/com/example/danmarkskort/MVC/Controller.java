@@ -222,24 +222,29 @@ public class Controller implements Initializable {
                         System.out.println(state);
                         switch (state) {
                             case 0:
-                                updateMessage("deserializing roads... (2/5)");
+                                updateMessage("deserializing nodes... (1/5)");
                                 updateProgress(0, 5);
+                                System.out.println("state 0");
                                 break;
                             case 1:
                                 updateMessage("deserializing roads... (2/5)");
                                 updateProgress(1, 5);
+                                System.out.println("state 1");
                                 break;
                             case 2:
                                 updateMessage("deserializing parser... (3/5)");
                                 updateProgress(2, 5);
+                                System.out.println("state 2");
                                 break;
                             case 3:
                                 updateMessage("creating tilegrid... (4/5)");
                                 updateProgress(3, 5);
+                                System.out.println("state 3");
                                 break;
                             case 4:
                                 updateMessage("drawing map... (5/5)");
                                 updateProgress(4, 5);
+                                System.out.println("state 4");
                                 break;
                         }
                     }
@@ -248,6 +253,7 @@ public class Controller implements Initializable {
                 // Final state end condition?????
                 updateMessage("done!");
                 updateProgress(5, 5);
+                System.out.println("state 5!");
                 return null;
             }
 
