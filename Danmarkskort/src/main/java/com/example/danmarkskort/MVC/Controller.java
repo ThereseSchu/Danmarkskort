@@ -1,12 +1,10 @@
 package com.example.danmarkskort.MVC;
 
 import com.example.danmarkskort.LoadingBar;
-import com.example.danmarkskort.MapObjects.Node;
 import com.example.danmarkskort.MapObjects.*;
 import com.example.danmarkskort.PDFOutput;
 
 import javafx.animation.AnimationTimer;
-import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.concurrent.Task;
@@ -14,11 +12,19 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 import javafx.scene.transform.Affine;
@@ -27,6 +33,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Stage;
 
+import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
 
@@ -54,19 +61,20 @@ public class Controller implements Initializable {
     private Map<String,POI> favoritePOIs = new HashMap<>();
     private List<POI> oldPOIs = new ArrayList<>();
     private List<POI> deletedPOIs = new ArrayList<>();
-
-    private final List<String> POIList = List.of("En", "TO", "Tre");
-    List<Node> autoSuggestResults;
+    List<Road> latestRoute = new ArrayList<>();
+    private List<Node> autoSuggestResults;
 
     private long lastSystemTime; //Used to calculate FPS
-    private int framesThisSec;//Used to calculate FPS
+    private int framesThisSec;   //Used to calculate FPS
 
     //region FXML fields
     @FXML private Canvas canvas;
     @FXML private AnchorPane poiGroup;
+    @FXML private CheckBox checkBoxOBJ;
     @FXML private CheckMenuItem fpsButton;
     @FXML private CheckMenuItem guideButton;
     @FXML private ListView<String> listView;
+    @FXML private Text closestRoadText;
     @FXML private Text fpsText;
     @FXML private Text scaleText;
     @FXML private TextField searchBar;
@@ -132,11 +140,19 @@ public class Controller implements Initializable {
     //endregion
 
     //region Methods
+    /// MIDLERTIDIG METODE FOR AT GØRE DET NEMT AT ÅBNE COVERAGE-RAPPORTEN.
+    @FXML protected void openTestCoverage() { //TODO %% SKAL FJERNES SENERE
+        try { Desktop.getDesktop().open(new File("build/reports/jacoco/test/html/index.html")); }
+        catch (Exception e) { System.out.println("No test coverage report exists! Try building the app"); }
+    }
+
     /** Passes the given file into a Model class that starts parsing it
      *  @param mapFile the file which the map is contained. Given by user when choosing file
      */
     private void loadFile(File mapFile) {
-        model = Model.getInstance(mapFile.getPath(), canvas);
+        boolean createOBJ = checkBoxOBJ != null && checkBoxOBJ.isSelected();
+        model = Model.getInstance(mapFile.getPath(), canvas, createOBJ);
+
         view.setTilegrid(model.getTilegrid());
     }
 
@@ -155,9 +171,10 @@ public class Controller implements Initializable {
     }
 
     //region Start-up scene methods
-    /** Method runs upon clicking the "Upload file"-button in the start-up scene.
-     *  Lets the user pick a file and tries to parse it as a map. If successful,
-     *  switches the scene to a canvas with the map drawn.
+    /**
+     * Method runs upon clicking the "Upload file"-button in the start-up scene.
+     * Lets the user pick a file and tries to parse it as a map. If successful,
+     * switches the scene to a canvas with the map drawn.
      */
     @FXML protected void uploadInputButton() throws IOException {
         //Laver en FileChooser til at åbne en stifinder når brugeren klikker 'Upload fil'
@@ -278,11 +295,25 @@ public class Controller implements Initializable {
         new Thread(loadingTask).start();
     }
 
-    ///Disables the list view if we have picked one and then moves the mouse out of the listview
+    @FXML protected void toggleCreateOBJ() {
+        if (checkBoxOBJ.getChildrenUnmodifiable().isEmpty()) return;
+        StackPane box = (StackPane) checkBoxOBJ.getChildrenUnmodifiable().getLast();
+        StackPane mark = (StackPane) box.getChildrenUnmodifiable().getFirst();
+
+        if (checkBoxOBJ.isSelected()) {
+            box.setStyle("-fx-border-color: darkgreen; -fx-background-color: green");
+            mark.setStyle("-fx-background-color: #ffffff");
+        }
+        else {
+            box.setStyle("-fx-border-color: darkgrey; -fx-background-color: grey");
+            mark.setStyle("-fx-background-color: darkgrey");
+        }
+    }
+
+    /// Disables the list view if we have picked one and then moves the mouse out of the listview
     @FXML protected void mouseExitedListView() {
         listView.setVisible(false);
     }
-
     //endregion
 
     //region mapOverlay.fxml scene methods
@@ -325,7 +356,8 @@ public class Controller implements Initializable {
     }
 
     /**
-     * Auto-suggests roads and cities in a drop-down menu from the search-bar. Will auto-suggest cities, unless there are non, then it will suggest potentiel streets.
+     * Auto-suggests roads and cities in a drop-down menu from the search-bar.
+     * Will auto-suggest cities, unless there are none, then suggests potentiel streets.
      */
     private List<Node> autoSuggest(String input) {
         List<Node> cities = model.getCitiesFromPrefix(input);
@@ -347,12 +379,21 @@ public class Controller implements Initializable {
         return Collections.emptyList();
     }
 
+
     private void startSearch() {
+        //First removes the last route from the draws i
+        if (!latestRoute.isEmpty()) {
+            for (Road road : latestRoute) {
+                road.setPartOfRoute(false);
+                view.removeObjectToDraw(road);
+            }
+        }
+
         System.out.println("Starting search...");
-        List<Road> route = model.search(startPOI.getClosestNodeWithRoad(), endPOI.getClosestNodeWithRoad());
+        latestRoute = model.search(startPOI.getClosestNodeWithRoad(), endPOI.getClosestNodeWithRoad());
 
         //Adds route to the view so it gets drawn
-        for (Road road : route) {
+        for (Road road : latestRoute) {
             view.addObjectToDraw(road);
         }
         view.drawMap(); //Draws to refresh instantly
@@ -361,7 +402,7 @@ public class Controller implements Initializable {
     //endregion
 
     //region Canvas methods
-    ///When user chooses a node in the autosuggestion we override the searchbar, and zoom in on the node
+    /// When user chooses a node in the autosuggestion we override the searchbar, and zoom in on the node
     @FXML protected void onAddressPickedFromList(MouseEvent event) {
         if (event.getClickCount() == 2) {
             Node chosenNode = autoSuggestResults.get(listView.getSelectionModel().getSelectedIndex());
@@ -370,8 +411,10 @@ public class Controller implements Initializable {
         }
     }
 
-    /// This method is used to save the current POI to a map and add it as a menuitem to the POI menubar to give it delete and find address as options.
-    /// when deleting the POI it removes it from favoritePOI and adds it to a deletedPOI list which is used to clean the map later.
+    /**
+     * This method is used to save the current POI to a map and add it as a menuitem to the POI menubar to give it delete and find address as options.
+     * when deleting the POI it removes it from favoritePOI and adds it to a deletedPOI list which is used to clean the map later.
+     */
     @FXML protected void savePOIToHashMap(){
         if(startPOI == null){return;}
         String name = addNamePOI.getText();
@@ -426,8 +469,7 @@ public class Controller implements Initializable {
         POIClose.setVisible(false);
     }
 
-
-    //Metode til at fjerne den røde markering på kortet for en POI. Virker kun for den POI, der senest er placeret
+    /// Metode til at fjerne den røde markering på kortet for en POI. Virker kun for den POI, der senest er placeret
     @FXML public void removePOIMarker(POI poi){
         //sæt knappen til visible og kald denne metode et sted
         model.removePOI(poi);
@@ -442,14 +484,14 @@ public class Controller implements Initializable {
 
         if (latestRoute != null) {
             try {
-                PDFOutput.generateRoute(latestRoute);
+                PDFOutput.generateRoute(latestRoute, true);
                 System.out.println("PDF-export successful!");
             }
             catch (Exception e) {
                 System.out.println("PDF-export failed! Error: "+ e.getMessage());
             }
         }
-        else System.out.println("PDF-export failed; no route has been set yet!");
+        else System.out.println("PDF-export failed; no route has been successfully set yet!");
     }
 
     /// Method to open a textbox with a written guide when "Guide" is pressed
@@ -466,37 +508,6 @@ public class Controller implements Initializable {
 
     /// Method runs upon releasing a press on the Canvas
     @FXML protected void onCanvasClick(MouseEvent e) {
-        if (e.getClickCount() == 1) {
-            double x, y;
-
-            try {
-                Point2D point = view.getTrans().inverseTransform(e.getX(), e.getY());
-                x = point.getX();
-                y = point.getY();
-            } catch (Exception exception) {
-                return;
-            }
-
-            Tile tile = model.getTilegrid().getTileFromXY((float) x, (float) y);
-            if (tile == null) return;
-            double closestDistance = Double.MAX_VALUE;
-            Node closestNode = null;
-            for (Node node : tile.getNodesInTile()) {
-                if (node.getEdges().isEmpty()) continue;
-                double nodeX = node.getX();
-                double nodeY = node.getY();
-                double distance = Math.sqrt(Math.pow((nodeX - x), 2) + Math.pow((nodeY - y), 2)); //Afstandsformlen ser cooked ud i Java wth -MN
-                if (distance < closestDistance) {
-                    closestDistance = distance;
-                    closestNode = node;
-                }
-            }
-
-            if (closestNode == null) System.out.println("No node in close proximity!");
-            else System.out.println(closestNode);
-        }
-        //endregion
-
         //region DOUBLE CLICK (Searching)
         if (e.getClickCount() == 2) {
             //Makes POI
@@ -528,7 +539,7 @@ public class Controller implements Initializable {
 
             if (oldPOIs.size() > 2) {
                 while (oldPOIs.size() > 2) {
-                    System.out.println(oldPOIs);
+                   // System.out.println(oldPOIs);
                     POI removed = oldPOIs.removeFirst();
 
                     if (!favoritePOIs.containsValue(removed)) {
@@ -564,7 +575,7 @@ public class Controller implements Initializable {
         updateSearchText();
     }
 
-    ///Updates the text in the search. Call this after changing the POI responsible for the text
+    /// Updates the text in the search. Call this after changing the POI responsible for the text
     private void updateSearchText() {
         searchBar.clear();
         destination.clear();
@@ -574,10 +585,61 @@ public class Controller implements Initializable {
     }
 
     /// Method runs upon pressing down on the Canvas
-    @FXML protected  void onCanvasPressed(MouseEvent e) {
-        if (model == null) model = Model.getInstance(); //Det her er even mere cooked xd
+    @FXML protected void onCanvasPressed(MouseEvent e) {
+        if (model == null) model = Model.getInstance();
         lastX = e.getX();
         lastY = e.getY();
+    }
+
+    /**
+     * Methods runs upon hovering the mouse on the Canvas. Finds the nearest Road
+     * and changes the display text in the bottom left corner of the application.
+     */
+    @FXML protected void onCanvasHover(MouseEvent e) {
+        if (model == null) model = Model.getInstance();
+        double x, y;
+        Tile tile;
+
+        try {
+            Point2D point = view.getTrans().inverseTransform(e.getX(), e.getY());
+            x = point.getX();
+            y = point.getY();
+            tile = model.getTilegrid().getTileFromXY((float) x, (float) y);
+        } catch (Exception exception) { return; }
+
+        if (tile != null) {
+            Road closestRoad = getClosestRoad(tile, x, y);
+            if (closestRoad != null) {
+                closestRoadText.setText("Closest road: "+ closestRoad.getRoadName());
+            }
+        }
+        else {
+            closestRoadText.setText("Closest road: N/A");
+        }
+    }
+
+    /**
+     * Method determines the closest Road, given a Tile and a set of coordinates in the Tile
+     * @return {@code null} if there are no nodes in the Tile
+     */
+    private Road getClosestRoad(Tile tile, double x, double y) {
+        double closestDistance = Double.MAX_VALUE;
+        Road closestRoad = null;
+
+        for (Road road : tile.getRoads()) {
+            if (road.getRoadName().isEmpty()) continue;
+            for (Node node : road.getNodes()) {
+                double nodeX = node.getX();
+                double nodeY = node.getY();
+                double distance = Math.sqrt(Math.pow((nodeX - x), 2) + Math.pow((nodeY - y), 2)); //Jeg har stjålet MN's afstandsformel 3:) -OFS. a^2 + b^2 = c^2 type shit
+                if (distance < closestDistance) {
+                    closestDistance = distance;
+                    closestRoad = road;
+                }
+            }
+        }
+
+        return closestRoad;
     }
 
     /// Method runs upon dragging on the canvas
@@ -587,7 +649,8 @@ public class Controller implements Initializable {
     }
     //endregion
 
-    //region ColorSheet toggles
+    //region Palette methods
+    /// Switches to the default palette
     @FXML private void paletteDefault() {
         if (model == null) model = Model.getInstance();
 
@@ -602,6 +665,7 @@ public class Controller implements Initializable {
         view.drawMap();
     }
 
+    /// Switches to the Midnight palette
     @FXML private void paletteMidnight() {
         if (model == null) model = Model.getInstance();
 
@@ -616,6 +680,7 @@ public class Controller implements Initializable {
         view.drawMap();
     }
 
+    /// Switches to the Basic palette
     @FXML private void paletteBasic() {
         if (model == null) model = Model.getInstance();
 
@@ -630,25 +695,31 @@ public class Controller implements Initializable {
         view.drawMap();
     }
 
+    /// Adjusts a few colors in the interface
     private void setMiscColors(Color color) {
         view.setScaleColor(color);
         scaleText.setFill(color);
         fpsText.setFill(color);
+        closestRoadText.setFill(color);
     }
     //endregion
 
     //region Getters and setters
-    /** Sætter Controllerens view-felt til et givent View
-     *  (Denne metode bruges kun af View-klassen en enkelt gang, så View og Controller kan snakke sammen)
-     *  @param view View'et som Controllerens view-felt sættes til
+    /**
+     * Sætter Controllerens view-felt til et givent View
+     * (Denne metode bruges kun af View-klassen en enkelt gang, så View og Controller kan snakke sammen)
+     * @param view View'et som Controllerens view-felt sættes til
      */
     public void setView(View view) { this.view = view; }
-    /** Returnerer Controllerens canvas-felt, der "populates" direkte idet en scene FXML-loades
-     *  (Denne metode bruges kun af View-klassen en enkelt gang, så View kan få Canvas'et af Controlleren)
-     *  @return Controllerens canvas-felt
+
+    /**
+     * Returnerer Controllerens canvas-felt, der "populates" direkte idet en scene FXML-loades
+     * (Denne metode bruges kun af View-klassen en enkelt gang, så View kan få Canvas'et af Controlleren)
+     * @return Controllerens canvas-felt
      */
     public Canvas getCanvas() { return canvas; }
 
     public Text getScaleText() { return scaleText; }
+    public CheckBox getCheckBoxOBJ() { return checkBoxOBJ; }
     //endregion
 }

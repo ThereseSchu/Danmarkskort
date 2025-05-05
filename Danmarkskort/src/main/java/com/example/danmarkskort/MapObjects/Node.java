@@ -43,23 +43,23 @@ public class Node implements Serializable, MapObject, Comparable<Node> {
     public Node(double latitude, double longitude, String city, String houseNumber, short postcode, String street) {
         distanceTo = Double.MAX_VALUE;
         roadEdges = new ArrayList<>();
-        this.city = city;
-        this.houseNumber = houseNumber;
+        if (city != null) this.city = city.intern();
+        if (houseNumber != null) this.houseNumber = houseNumber.intern();
         this.postcode = postcode;
-        this.street = street;
+        if (street != null) this.street = street.intern();
         calculateXY(latitude, longitude);
     }
 
     ///A Node read from a binary file.
-    public Node(float x, float y, String city, String houseNumber, short postcode, String street, double distanceTo) {
+    public Node(float x, float y, String city, String houseNumber, short postcode, String street) {
         this.x = x;
         this.y = y;
-        this.city = city;
-        this.houseNumber = houseNumber;
+        if (city != null) this.city = city.intern();
+        if (houseNumber != null) this.houseNumber = houseNumber.intern();
         this.postcode = postcode;
-        this.street = street;
-        this.distanceTo = distanceTo;
+        if (street != null) this.street = street.intern();
         roadEdges = new ArrayList<>();
+        distanceTo = Double.MAX_VALUE;
     }
     //endregion
 
