@@ -206,54 +206,11 @@ public class Controller implements Initializable {
         loadingBar.setLoadingState(0);
         loadingBar.setDone(false);
 
-
         Task<Void> loadingTask = new Task<>() {
             @Override
             protected Void call() throws Exception {
                 //loads in another thread
-                new Thread(() -> loadFile(standardMapFile)).start();
-
-                int lastState = -1;
-                while (!loadingBar.isDone()) {
-                    int state = loadingBar.getLoadingState();
-
-                    if (state != lastState) {
-                        lastState = state;
-                        System.out.println(state);
-                        switch (state) {
-                            case 0:
-                                updateMessage("deserializing nodes... (1/5)");
-                                updateProgress(0, 5);
-                                System.out.println("state 0");
-                                break;
-                            case 1:
-                                updateMessage("deserializing roads... (2/5)");
-                                updateProgress(1, 5);
-                                System.out.println("state 1");
-                                break;
-                            case 2:
-                                updateMessage("deserializing parser... (3/5)");
-                                updateProgress(2, 5);
-                                System.out.println("state 2");
-                                break;
-                            case 3:
-                                updateMessage("creating tilegrid... (4/5)");
-                                updateProgress(3, 5);
-                                System.out.println("state 3");
-                                break;
-                            case 4:
-                                updateMessage("drawing map... (5/5)");
-                                updateProgress(4, 5);
-                                System.out.println("state 4");
-                                break;
-                        }
-                    }
-                    Thread.sleep(100);
-                }
-                // Final state end condition?????
-                updateMessage("done!");
-                updateProgress(5, 5);
-                System.out.println("state 5!");
+                loadFile(standardMapFile);
                 return null;
             }
 
@@ -269,12 +226,53 @@ public class Controller implements Initializable {
             }
         };
 
-        // Bind UI elements
-        loadingText.textProperty().bind(loadingTask.messageProperty());
-        progressBar.progressProperty().bind(loadingTask.progressProperty());
-
         // Start task
-        new Thread(loadingTask).start();
+
+        Thread th = new Thread(loadingTask, "File loading ");
+        th.setDaemon(true);
+        th.start();
+
+        int lastState = -1;
+        while (!loadingBar.isDone()) {
+            int state = loadingBar.getLoadingState();
+
+            if (state != lastState) {
+                lastState = state;
+                System.out.println(state); //Testing
+                switch (state) {
+                    case 0:
+                        loadingText.setText("deserializing nodes... (1/5)");
+                        progressBar.setProgress(0.0);
+                        System.out.println("state 0");
+                        break;
+                    case 1:
+                        loadingText.setText("deserializing roads... (2/5)");
+                        progressBar.setProgress(0.2);
+                        System.out.println("state 1");
+                        break;
+                    case 2:
+                        loadingText.setText("deserializing parser... (3/5)");
+                        progressBar.setProgress(0.4);
+                        System.out.println("state 2");
+                        break;
+                    case 3:
+                        loadingText.setText("creating tilegrid... (4/5)");
+                        progressBar.setProgress(0.6);
+                        System.out.println("state 3");
+                        break;
+                    case 4:
+                        loadingText.setText("drawing map... (5/5)");
+                        progressBar.setProgress(0.8);
+                        System.out.println("state 4");
+                        break;
+                }
+            }
+        }
+        // Final state end condition?????
+        loadingText.setText("done!");
+        progressBar.setProgress(1.0);
+        System.out.println("state 5!");
+
     }
 
     ///Disables the list view if we have picked one and then moves the mouse out of the listview
