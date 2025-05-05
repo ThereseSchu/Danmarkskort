@@ -86,6 +86,10 @@ public class Model {
         loadAddressNodes();
 
         search = new Search(parser.getNodes().valueCollection());
+
+        System.out.println("Finished loading in the model!");
+        loadingBar.setLoadingState(5);
+        loadingBar.setDone(true);
         parser = null; //Fjerner reference til parser så den bliver GC'et
 
     }

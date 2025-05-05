@@ -144,8 +144,7 @@ public class Controller implements Initializable {
      *  configures something(???) for an object in the mapOverlay.fxml scene
      */
     @Override public void initialize(URL url, ResourceBundle resourceBundle) {
-        System.out.println("loadingText = " + loadingText);
-        System.out.println("progressBar = " + progressBar);
+        System.out.println("controller initialized!: " + this);
         listView.getSelectionModel().selectedItemProperty().addListener(new ChangeListener<>() {
             @Override
             public void changed(ObservableValue<? extends String> observableValue, String s, String t1) {
@@ -203,7 +202,7 @@ public class Controller implements Initializable {
 
         LoadingBar loadingBar = LoadingBar.getInstance();
 
-        //Reset
+        //Resetting the loading bar!
         loadingBar.setLoadingState(0);
         loadingBar.setDone(false);
 
