@@ -12,14 +12,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.ListView;
-import javafx.scene.control.Menu;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -232,7 +225,7 @@ public class Controller implements Initializable {
 
                 int lastState = -1;
                 while (!loadingBar.isDone()) {
-                    /* int state = loadingBar.getLoadingState();
+                     int state = loadingBar.getLoadingState();
 
                     if (state != lastState) {
                         lastState = state;
@@ -265,7 +258,7 @@ public class Controller implements Initializable {
                                 break;
                         }
                     }
-                    Thread.sleep(100); */
+                    Thread.sleep(100); 
                 }
 
                 // Final state end condition?????
