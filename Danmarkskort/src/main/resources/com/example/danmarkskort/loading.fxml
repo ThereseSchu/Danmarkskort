@@ -19,5 +19,5 @@
       </effect>
    </ImageView>
    <Text fx:id="loadingText" text="Loading..." />
-   <ProgressBar fx:id="progressBar" prefWidth="200.0" progress="0.0" />
+   <ProgressBar fx:id="progressBar" prefWidth="200.0" />
 </VBox>
